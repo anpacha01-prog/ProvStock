@@ -94,13 +94,17 @@ public class InventoryMenu {
             return;
         }
         System.out.println("Productos con stock igual o menor al mínimo (" + stockMonitor.countAlerts() + "):");
-        //UC-18: each alert shows the current stock, the minimum stock and the location
-        System.out.printf("%-10s %-30s %10s %10s %-6s  %-10s%n", "Código", "Producto", "Stock", "Mínimo", "Unidad",
-                "Ubicación");
+        //UC-18: each alert shows the current stock, the minimum stock, the location and (RF08) the suggested order
+        System.out.printf("%-10s %-26s %9s %9s %-5s %-10s %9s %10s%n", "Código", "Producto", "Stock", "Mínimo",
+                "Unid.", "Ubicación", "Pedir", "Costo est.");
         for (Product product : products) {
-            System.out.printf("%-10s %-30s %10.2f %10.2f %-6s  %-10s%n", product.getCode(),
-                    Formats.cut(product.getName(), 30), product.getCurrentStock(), product.getMinimumStock(),
-                    product.getUnitOfMeasure().getSymbol(), TextFormat.location(product));
+            System.out.printf("%-10s %-26s %9.2f %9.2f %-5s %-10s %9.2f %10.2f%n", product.getCode(),
+                    Formats.cut(product.getName(), 26), product.getCurrentStock(), product.getMinimumStock(),
+                    product.getUnitOfMeasure().getSymbol(), TextFormat.location(product),
+                    product.getSuggestedOrderQuantity(), product.getEstimatedOrderCost());
         }
+        System.out.printf("Costo estimado de todo el pedido sugerido: $%.2f%n",
+                stockMonitor.getTotalEstimatedOrderCost());
+        System.out.println("(Cantidad sugerida = 2 x stock mínimo - stock actual)");
     }
 }

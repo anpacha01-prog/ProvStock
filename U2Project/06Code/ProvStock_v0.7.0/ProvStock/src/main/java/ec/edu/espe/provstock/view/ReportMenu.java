@@ -1,13 +1,18 @@
 package ec.edu.espe.provstock.view;
 
 import ec.edu.espe.provstock.controller.ReportGenerator;
+import ec.edu.espe.provstock.model.Customer;
+import ec.edu.espe.provstock.model.FrequentCustomersReport;
 import ec.edu.espe.provstock.model.InventoryReport;
 import ec.edu.espe.provstock.model.Period;
 import ec.edu.espe.provstock.model.Product;
+import ec.edu.espe.provstock.model.ProfitabilityReport;
 import ec.edu.espe.provstock.model.Purchase;
 import ec.edu.espe.provstock.model.PurchaseReport;
 import ec.edu.espe.provstock.model.Sale;
+import ec.edu.espe.provstock.model.SalesBySalespersonReport;
 import ec.edu.espe.provstock.model.SalesReport;
+import ec.edu.espe.provstock.model.SalesSummary;
 import ec.edu.espe.provstock.model.SlowMovingProductsReport;
 import ec.edu.espe.provstock.model.Supplier;
 import ec.edu.espe.provstock.model.User;
@@ -18,6 +23,7 @@ import java.util.List;
 
 /**
  * UC-19 Generate reports, which includes UC-20 Export report to CSV. (RF09)
+ * Seven reports: the four of RF09 and the three new ones of OI-08 (RF01, RF02, RF03).
  * The reports only give data; this class builds the text shown in the console (CC-15, D2).
  *
  * @author Pachacama Andres, Parra Carlos, Paucar Matias, ByteWorks, @ESPE
@@ -38,12 +44,17 @@ public class ReportMenu {
     public void generateReports() {
         while (true) {
             int option = console.showMenu("Generar reportes", "Volver", "Reporte de ventas",
-                    "Reporte de inventario", "Reporte de compras por proveedor", "Reporte de productos sin movimiento");
+                    "Reporte de inventario", "Reporte de compras por proveedor", "Reporte de productos sin movimiento",
+                    "Reporte de ventas por vendedor", "Reporte de clientes frecuentes",
+                    "Reporte de rentabilidad por producto");
             switch (option) {
                 case 1 -> console.runSafely(this::salesReport);
                 case 2 -> console.runSafely(this::inventoryReport);
                 case 3 -> console.runSafely(this::purchaseReport);
                 case 4 -> console.runSafely(this::slowMovingReport);
+                case 5 -> console.runSafely(this::salespersonReport);
+                case 6 -> console.runSafely(this::frequentCustomersReport);
+                case 7 -> console.runSafely(this::profitabilityReport);
                 case 0 -> {
                     return;
                 }
@@ -150,6 +161,77 @@ public class ReportMenu {
         printLine(76);
         System.out.printf("Productos sin ventas: %d%n", productsWithoutSales.size());
         System.out.printf("Valor inmovilizado: $%.2f%n", report.getImmobilizedValue());
+        printSaved(exporter.export(report));
+    }
+
+    // =====================================================================
+    // Sales by salesperson (RF01, OI-08)
+    // =====================================================================
+    private void salespersonReport() {
+        SalesBySalespersonReport report = reportGenerator.generateSalespersonReport(input.readDate("Desde"),
+                input.readDate("Hasta"));
+        printTitle("REPORTE DE VENTAS POR VENDEDOR", report.getPeriod(), report.getGeneratedAt());
+        printLine(86);
+        System.out.printf("%-14s %-28s %7s %12s %12s %9s%n", "Usuario", "Nombre", "Ventas", "Total", "Ticket prom.",
+                "Anuladas");
+        for (User user : report.getSalespeople()) {
+            printSummaryRow(user.getUsername(), user.getFullName(), report.getSummary(user));
+        }
+        printLine(86);
+        printSummaryRow("TOTAL", "", report.getTotalSummary());
+        printSaved(exporter.export(report));
+    }
+
+    private void printSummaryRow(String username, String name, SalesSummary summary) {
+        System.out.printf("%-14s %-28s %7d %12.2f %12.2f %9d%n", Formats.cut(username, 14), Formats.cut(name, 28),
+                summary.getSalesCount(), summary.getTotal(), summary.getAverageTicket(), summary.getVoidedCount());
+    }
+
+    // =====================================================================
+    // Frequent customers (RF02, OI-08)
+    // =====================================================================
+    private void frequentCustomersReport() {
+        FrequentCustomersReport report = reportGenerator.generateFrequentCustomersReport(input.readDate("Desde"),
+                input.readDate("Hasta"));
+        printTitle("REPORTE DE CLIENTES FRECUENTES", report.getPeriod(), report.getGeneratedAt());
+        printLine(92);
+        System.out.printf("%-3s %-26s %8s %12s %12s  %-17s%n", "#", "Cliente", "Compras", "Total", "Ticket prom.",
+                "Última compra");
+        int position = 1;
+        for (Customer customer : report.getCustomers()) {
+            SalesSummary summary = report.getSummary(customer);
+            System.out.printf("%-3d %-26s %8d %12.2f %12.2f  %-17s%n", position, Formats.cut(customer.getName(), 26),
+                    summary.getSalesCount(), summary.getTotal(), summary.getAverageTicket(),
+                    Formats.dateTime(summary.getLastSaleDateTime()));
+            position++;
+        }
+        printLine(92);
+        System.out.printf("Clientes: %d   Total vendido a clientes registrados: $%.2f%n", report.getCustomers().size(),
+                report.getTotalSummary().getTotal());
+        System.out.println("(No incluye las ventas a Consumidor Final ni las ventas anuladas)");
+        printSaved(exporter.export(report));
+    }
+
+    // =====================================================================
+    // Profitability by product (RF03, OI-08)
+    // =====================================================================
+    private void profitabilityReport() {
+        ProfitabilityReport report = reportGenerator.generateProfitabilityReport(input.readDate("Desde"),
+                input.readDate("Hasta"));
+        printTitle("REPORTE DE RENTABILIDAD POR PRODUCTO", report.getPeriod(), report.getGeneratedAt());
+        printLine(92);
+        System.out.printf("%-10s %-24s %10s %-5s %11s %11s %11s %8s%n", "Código", "Producto", "Cantidad", "Unid.",
+                "Ingreso", "Costo", "Ganancia", "Margen");
+        for (Product product : report.getProducts()) {
+            System.out.printf("%-10s %-24s %10.2f %-5s %11.2f %11.2f %11.2f %7.2f%%%n", product.getCode(),
+                    Formats.cut(product.getName(), 24), report.getQuantitySold(product),
+                    product.getUnitOfMeasure().getSymbol(), report.getRevenue(product), report.getCost(product),
+                    report.getProfit(product), report.getMargin(product));
+        }
+        printLine(92);
+        System.out.printf("Ingreso sin IVA: $%.2f   Ganancia: $%.2f   Margen: %.2f%%%n", report.getTotalRevenue(),
+                report.getTotalProfit(), report.getTotalMargin());
+        System.out.println("(Ganancia = unidades vendidas x (precio - costo de compra actual))");
         printSaved(exporter.export(report));
     }
 

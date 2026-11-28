@@ -1,13 +1,19 @@
 package ec.edu.espe.provstock.persistence;
 
+import ec.edu.espe.provstock.model.Customer;
+import ec.edu.espe.provstock.model.FrequentCustomersReport;
 import ec.edu.espe.provstock.model.InventoryReport;
 import ec.edu.espe.provstock.model.Period;
 import ec.edu.espe.provstock.model.Product;
+import ec.edu.espe.provstock.model.ProfitabilityReport;
 import ec.edu.espe.provstock.model.Purchase;
 import ec.edu.espe.provstock.model.PurchaseReport;
 import ec.edu.espe.provstock.model.Sale;
+import ec.edu.espe.provstock.model.SalesBySalespersonReport;
 import ec.edu.espe.provstock.model.SalesReport;
+import ec.edu.espe.provstock.model.SalesSummary;
 import ec.edu.espe.provstock.model.SlowMovingProductsReport;
+import ec.edu.espe.provstock.model.User;
 import ec.edu.espe.provstock.utils.CsvWriter;
 import ec.edu.espe.provstock.utils.Formats;
 import java.io.File;
@@ -19,7 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * UC-20: writes the reports as CSV files that can be opened with Excel.
+ * UC-20: writes the seven reports as CSV files that can be opened with Excel.
  * The report classes only calculate their data; the CSV format is kept here,
  * so a change in the columns of a file changes only this class (SRP).
  *
@@ -113,6 +119,78 @@ public class CsvReportExporter {
         rows.add(new String[]{"Productos sin ventas", String.valueOf(productsWithoutSales.size())});
         rows.add(new String[]{"Valor inmovilizado", CsvWriter.money(report.getImmobilizedValue())});
         return write("reporte_sin_movimiento", rows);
+    }
+
+    /**
+     * RF01: sales by salesperson.
+     */
+    public String export(SalesBySalespersonReport report) {
+        List<String[]> rows = new ArrayList<>();
+        rows.add(new String[]{"REPORTE DE VENTAS POR VENDEDOR"});
+        rows.add(period(report.getPeriod()));
+        rows.add(generated(report.getGeneratedAt()));
+        rows.add(EMPTY_ROW);
+        rows.add(new String[]{"Usuario", "Nombre", "Ventas", "Total vendido", "Ticket promedio", "Ventas anuladas"});
+        for (User user : report.getSalespeople()) {
+            SalesSummary summary = report.getSummary(user);
+            rows.add(new String[]{user.getUsername(), user.getFullName(), String.valueOf(summary.getSalesCount()),
+                CsvWriter.money(summary.getTotal()), CsvWriter.money(summary.getAverageTicket()),
+                String.valueOf(summary.getVoidedCount())});
+        }
+        SalesSummary total = report.getTotalSummary();
+        rows.add(EMPTY_ROW);
+        rows.add(new String[]{"Total", "", String.valueOf(total.getSalesCount()), CsvWriter.money(total.getTotal()),
+            CsvWriter.money(total.getAverageTicket()), String.valueOf(total.getVoidedCount())});
+        return write("reporte_vendedores", rows);
+    }
+
+    /**
+     * RF02: frequent customers, from the biggest total to the smallest.
+     */
+    public String export(FrequentCustomersReport report) {
+        List<String[]> rows = new ArrayList<>();
+        rows.add(new String[]{"REPORTE DE CLIENTES FRECUENTES"});
+        rows.add(period(report.getPeriod()));
+        rows.add(generated(report.getGeneratedAt()));
+        rows.add(EMPTY_ROW);
+        rows.add(new String[]{"Posicion", "Identificacion", "Cliente", "Compras", "Total comprado",
+            "Ticket promedio", "Ultima compra"});
+        int position = 1;
+        for (Customer customer : report.getCustomers()) {
+            SalesSummary summary = report.getSummary(customer);
+            rows.add(new String[]{String.valueOf(position), customer.getIdentificationNumber(), customer.getName(),
+                String.valueOf(summary.getSalesCount()), CsvWriter.money(summary.getTotal()),
+                CsvWriter.money(summary.getAverageTicket()), Formats.dateTime(summary.getLastSaleDateTime())});
+            position++;
+        }
+        rows.add(EMPTY_ROW);
+        rows.add(new String[]{"Clientes", String.valueOf(report.getCustomers().size())});
+        rows.add(new String[]{"Total vendido a clientes registrados", CsvWriter.money(report.getTotalSummary().getTotal())});
+        return write("reporte_clientes_frecuentes", rows);
+    }
+
+    /**
+     * RF03: profitability by product.
+     */
+    public String export(ProfitabilityReport report) {
+        List<String[]> rows = new ArrayList<>();
+        rows.add(new String[]{"REPORTE DE RENTABILIDAD POR PRODUCTO"});
+        rows.add(period(report.getPeriod()));
+        rows.add(generated(report.getGeneratedAt()));
+        rows.add(EMPTY_ROW);
+        rows.add(new String[]{"Codigo", "Producto", "Unidad", "Cantidad vendida", "Ingreso sin IVA", "Costo",
+            "Ganancia", "Margen %"});
+        for (Product product : report.getProducts()) {
+            rows.add(new String[]{product.getCode(), product.getName(), product.getUnitOfMeasure().getLabel(),
+                CsvWriter.number(report.getQuantitySold(product)), CsvWriter.money(report.getRevenue(product)),
+                CsvWriter.money(report.getCost(product)), CsvWriter.money(report.getProfit(product)),
+                CsvWriter.money(report.getMargin(product))});
+        }
+        rows.add(EMPTY_ROW);
+        rows.add(new String[]{"Ingreso total sin IVA", CsvWriter.money(report.getTotalRevenue())});
+        rows.add(new String[]{"Ganancia total", CsvWriter.money(report.getTotalProfit())});
+        rows.add(new String[]{"Margen total %", CsvWriter.money(report.getTotalMargin())});
+        return write("reporte_rentabilidad", rows);
     }
 
     /**

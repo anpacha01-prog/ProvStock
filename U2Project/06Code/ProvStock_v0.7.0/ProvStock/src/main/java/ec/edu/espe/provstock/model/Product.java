@@ -112,6 +112,26 @@ public class Product {
         return Money.round(salePrice.subtract(purchaseCost));
     }
 
+    /**
+     * RF08: quantity to order so the stock reaches twice the minimum stock:
+     * max(0, 2 x minimum stock - current stock). Products sold by UNIT, ROLL or BOX
+     * are rounded up to a whole number (D5).
+     */
+    public double getSuggestedOrderQuantity() {
+        double quantity = Math.max(0, 2 * minimumStock - currentStock);
+        if (unitOfMeasure != null && !unitOfMeasure.allowsDecimals()) {
+            quantity = Math.ceil(quantity);
+        }
+        return Math.round(quantity * 1000.0) / 1000.0;
+    }
+
+    /**
+     * RF08: estimated cost of the suggested order = suggested quantity x purchase cost.
+     */
+    public BigDecimal getEstimatedOrderCost() {
+        return Money.times(getSuggestedOrderQuantity(), purchaseCost);
+    }
+
     public boolean hasStock(double quantity) {
         return currentStock >= quantity;
     }

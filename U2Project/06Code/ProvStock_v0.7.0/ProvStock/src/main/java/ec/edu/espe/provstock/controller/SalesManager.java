@@ -6,6 +6,7 @@ import ec.edu.espe.provstock.model.Role;
 import ec.edu.espe.provstock.model.Sale;
 import ec.edu.espe.provstock.model.SaleDetail;
 import ec.edu.espe.provstock.model.SaleFilter;
+import ec.edu.espe.provstock.model.SalesSummary;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -121,6 +122,13 @@ public class SalesManager {
             }
         }
         return result;
+    }
+
+    /**
+     * RF07: totals of the sales listed in the history (voided sales are not added).
+     */
+    public SalesSummary summarize(List<Sale> sales) {
+        return new SalesSummary(sales);
     }
 
     /**

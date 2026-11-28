@@ -11,6 +11,7 @@ import ec.edu.espe.provstock.model.Sale;
 import ec.edu.espe.provstock.model.SaleDetail;
 import ec.edu.espe.provstock.model.SaleFilter;
 import ec.edu.espe.provstock.model.SaleStatus;
+import ec.edu.espe.provstock.model.SalesSummary;
 import ec.edu.espe.provstock.utils.Formats;
 import java.math.BigDecimal;
 import java.util.List;
@@ -241,6 +242,17 @@ public class SalesMenu {
         showSalesList(salesManager.filterSales(filter));
     }
 
+    /**
+     * RF07: totals of the listed sales; the voided sales are counted apart and not added.
+     */
+    private void printSummary(SalesSummary summary) {
+        System.out.println(TextFormat.LINE);
+        System.out.printf("Ventas: %d (anuladas, no sumadas: %d)%n", summary.getSalesCount(),
+                summary.getVoidedCount());
+        System.out.printf("Subtotal: $%.2f   IVA: $%.2f   Total: $%.2f   Ticket promedio: $%.2f%n",
+                summary.getSubtotal(), summary.getVatAmount(), summary.getTotal(), summary.getAverageTicket());
+    }
+
     private void showSalesList(List<Sale> sales) {
         if (sales.isEmpty()) {
             System.out.println("No hay ventas con esos filtros.");
@@ -253,6 +265,7 @@ public class SalesMenu {
                     Formats.dateTime(sale.getDateTime()), Formats.cut(sale.getCustomer().getName(), 26),
                     sale.getRegisteredBy().getUsername(), sale.getStatus().getLabel(), sale.getTotal());
         }
+        printSummary(salesManager.summarize(sales));
         int number = input.readInt("Número de venta para ver el detalle (0 para volver): ");
         if (number != 0) {
             printSale(salesManager.findSaleByNumber(number));
