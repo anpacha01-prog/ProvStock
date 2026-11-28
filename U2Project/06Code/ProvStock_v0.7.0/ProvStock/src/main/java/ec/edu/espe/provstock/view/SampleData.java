@@ -3,7 +3,6 @@ package ec.edu.espe.provstock.view;
 import ec.edu.espe.provstock.controller.AccessManager;
 import ec.edu.espe.provstock.controller.CustomerManager;
 import ec.edu.espe.provstock.controller.Inventory;
-import ec.edu.espe.provstock.controller.ProductCatalog;
 import ec.edu.espe.provstock.controller.PurchasingManager;
 import ec.edu.espe.provstock.model.Category;
 import ec.edu.espe.provstock.model.Customer;
@@ -23,17 +22,13 @@ import java.math.BigDecimal;
  */
 public class SampleData {
 
-    private static final String INITIAL_INVENTORY = "Inventario inicial";
-
     private final AccessManager accessManager;
-    private final ProductCatalog productCatalog;
     private final Inventory inventory;
     private final CustomerManager customerManager;
     private final PurchasingManager purchasingManager;
 
     public SampleData(AppContext context) {
         this.accessManager = context.getAccessManager();
-        this.productCatalog = context.getProductCatalog();
         this.inventory = context.getInventory();
         this.customerManager = context.getCustomerManager();
         this.purchasingManager = context.getPurchasingManager();
@@ -78,9 +73,7 @@ public class SampleData {
     }
 
     private void addProduct(String code, ProductInfo info, double initialStock, User owner) {
-        Product product = new Product(0, code, info);
-        productCatalog.registerProduct(product);
-        inventory.adjustStock(product, initialStock, INITIAL_INVENTORY, owner);
+        inventory.registerProduct(new Product(0, code, info), initialStock, owner);
     }
 
     private void createCustomers() {

@@ -57,20 +57,10 @@ public class CustomerMenu {
         String address = input.readOptionalText("Dirección (opcional): ");
 
         Customer customer = new Customer(0, type, number, name, phone, email, address);
-        checkData(customer);
+        //the rules are checked by CustomerManager, which gives the exact message (D2)
         customerManager.registerCustomer(customer);
         System.out.println("Cliente registrado con id " + customer.getId() + ".");
         return customer;
-    }
-
-    private void checkData(Customer customer) {
-        if (!customer.validateIdentification()) {
-            throw new IllegalArgumentException("La identificación no es válida para el tipo "
-                    + customer.getIdentificationType() + ".");
-        }
-        if (!customer.validate()) {
-            throw new IllegalArgumentException("Datos no válidos: revise el teléfono y el correo.");
-        }
     }
 
     private void updateCustomer() {

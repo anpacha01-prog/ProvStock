@@ -16,8 +16,6 @@ import java.math.BigDecimal;
  */
 public class ProductMenu {
 
-    private static final String INITIAL_INVENTORY = "Inventario inicial";
-
     private final InputReader input;
     private final ProductCatalog productCatalog;
     private final Inventory inventory;
@@ -63,12 +61,10 @@ public class ProductMenu {
         }
         Product product = new Product(0, code, readNewProductInfo());
         double initialStock = input.readQuantity("Stock inicial: ", product.getUnitOfMeasure(), true);
-        productCatalog.registerProduct(product);
-        //AS-05, FR-05.4: the initial stock is loaded with an adjustment
-        if (initialStock > 0) {
-            inventory.adjustStock(product, initialStock, INITIAL_INVENTORY, accessManager.getCurrentUser());
-        }
-        System.out.println("Producto registrado con id " + product.getId() + ".");
+        //AS-05, FR-05.4: Inventory registers the product and loads the initial stock with an adjustment
+        inventory.registerProduct(product, initialStock, accessManager.getCurrentUser());
+        System.out.println("Producto registrado con id " + product.getId() + ". Margen de ganancia: "
+                + product.getProfitMargin() + " %");
     }
 
     private ProductInfo readNewProductInfo() {
@@ -99,10 +95,11 @@ public class ProductMenu {
         BigDecimal salePrice = input.readMoney("Precio de venta", product.getSalePrice());
         double minimumStock = input.readDouble("Stock mínimo", product.getMinimumStock());
 
-        product.update(new ProductInfo(name, category, unit).withDescription(description).withBrand(brand)
-                .withLocation(location).withPrices(purchaseCost, salePrice).withMinimumStock(minimumStock));
-        productCatalog.updateProduct(product);
-        System.out.println("Producto actualizado. (El stock solo cambia con ventas, compras o ajustes.)");
+        productCatalog.updateProduct(product, new ProductInfo(name, category, unit).withDescription(description)
+                .withBrand(brand).withLocation(location).withPrices(purchaseCost, salePrice)
+                .withMinimumStock(minimumStock));
+        System.out.println("Producto actualizado. Margen de ganancia: " + product.getProfitMargin()
+                + " %. (El stock solo cambia con ventas, compras o ajustes.)");
     }
 
     private Category readCategoryOrKeep(Category category) {

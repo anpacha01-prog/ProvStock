@@ -58,12 +58,7 @@ public class PurchaseMenu {
         String address = input.readOptionalText("Dirección (opcional): ");
 
         Supplier supplier = new Supplier(0, ruc, name, contact, phone, email, address);
-        if (!supplier.validateRuc()) {
-            throw new IllegalArgumentException("El RUC no es válido.");
-        }
-        if (!supplier.validate()) {
-            throw new IllegalArgumentException("Datos no válidos: revise el teléfono y el correo.");
-        }
+        //the rules are checked by PurchasingManager, which gives the exact message (D2)
         purchasingManager.registerSupplier(supplier);
         System.out.println("Proveedor registrado con id " + supplier.getId() + ".");
     }

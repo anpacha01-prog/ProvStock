@@ -31,10 +31,19 @@ public class Supplier {
     }
 
     public boolean validate() {
-        return name != null && !name.isBlank()
-                && validateRuc()
-                && IdentificationValidator.isValidPhone(phone)
-                && IdentificationValidator.isValidEmail(email);
+        return findDataError().isEmpty();
+    }
+
+    /**
+     * The phone is optional (Table B3, decision P2).
+     *
+     * @return the message of the first rule that the data breaks, or an empty text if it is valid
+     */
+    public String findDataError() {
+        if (!validateRuc()) {
+            return "El RUC no es válido";
+        }
+        return IdentificationValidator.findContactError(name, phone, email);
     }
 
     public boolean validateRuc() {
@@ -45,15 +54,7 @@ public class Supplier {
      * Changes the contact data. The key (ruc) never changes (BR-08).
      */
     public void update(String name, String phone, String email, String address) {
-        if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("El nombre es obligatorio");
-        }
-        if (!IdentificationValidator.isValidPhone(phone)) {
-            throw new IllegalArgumentException("El teléfono no es válido");
-        }
-        if (!IdentificationValidator.isValidEmail(email)) {
-            throw new IllegalArgumentException("El correo no es válido");
-        }
+        IdentificationValidator.checkContactData(name, phone, email);
         this.name = name;
         this.phone = phone;
         this.email = email;

@@ -38,8 +38,12 @@ public class PurchasingManager {
      */
     public void registerSupplier(Supplier supplier) {
         accessManager.requirePermission(Role.MANAGE_SUPPLIERS);
-        if (supplier == null || !supplier.validate()) {
+        if (supplier == null) {
             throw new IllegalArgumentException("Los datos del proveedor no son válidos");
+        }
+        String error = supplier.findDataError();
+        if (!error.isEmpty()) {
+            throw new IllegalArgumentException(error);
         }
         if (isRegistered(supplier.getRuc())) {
             throw new IllegalArgumentException("Ya existe un proveedor con el RUC " + supplier.getRuc() + ".");

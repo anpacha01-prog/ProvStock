@@ -41,10 +41,17 @@ public class Customer {
     }
 
     public boolean validate() {
-        return name != null && !name.isBlank()
-                && validateIdentification()
-                && IdentificationValidator.isValidPhone(phone)
-                && IdentificationValidator.isValidEmail(email);
+        return findDataError().isEmpty();
+    }
+
+    /**
+     * @return the message of the first rule that the data breaks, or an empty text if it is valid
+     */
+    public String findDataError() {
+        if (!validateIdentification()) {
+            return "La identificación no es válida para el tipo " + identificationType;
+        }
+        return IdentificationValidator.findContactError(name, phone, email);
     }
 
     public boolean validateIdentification() {
@@ -75,15 +82,7 @@ public class Customer {
         if (isFinalConsumer()) {
             throw new IllegalStateException("El Consumidor Final no puede modificarse");
         }
-        if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("El nombre es obligatorio");
-        }
-        if (!IdentificationValidator.isValidPhone(phone)) {
-            throw new IllegalArgumentException("El teléfono no es válido");
-        }
-        if (!IdentificationValidator.isValidEmail(email)) {
-            throw new IllegalArgumentException("El correo no es válido");
-        }
+        IdentificationValidator.checkContactData(name, phone, email);
         this.name = name;
         this.phone = phone;
         this.email = email;

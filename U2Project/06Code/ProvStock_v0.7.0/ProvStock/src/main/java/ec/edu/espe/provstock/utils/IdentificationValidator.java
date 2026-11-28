@@ -78,6 +78,35 @@ public class IdentificationValidator {
     }
 
     /**
+     * CC-01: the contact data of customers and suppliers is checked in one place
+     * (decision D1: without a superclass, the rule is shared with this method).
+     *
+     * @return the message of the first rule that the data breaks, or an empty text if it is valid
+     */
+    public static String findContactError(String name, String phone, String email) {
+        if (name == null || name.isBlank()) {
+            return "El nombre es obligatorio";
+        }
+        if (!isValidPhone(phone)) {
+            return "El teléfono no es válido (de 7 a 15 caracteres: dígitos, espacios, + o -)";
+        }
+        if (!isValidEmail(email)) {
+            return "El correo no es válido";
+        }
+        return "";
+    }
+
+    /**
+     * @throws IllegalArgumentException with the message of the first rule that the data breaks
+     */
+    public static void checkContactData(String name, String phone, String email) {
+        String error = findContactError(name, phone, email);
+        if (!error.isEmpty()) {
+            throw new IllegalArgumentException(error);
+        }
+    }
+
+    /**
      * Empty email is allowed (it is optional). If it has text, it must have a valid format.
      */
     public static boolean isValidEmail(String email) {

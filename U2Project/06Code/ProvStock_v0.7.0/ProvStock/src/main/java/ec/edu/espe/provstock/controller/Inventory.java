@@ -20,6 +20,8 @@ import java.util.List;
  */
 public class Inventory {
 
+    public static final String INITIAL_INVENTORY = "Inventario inicial";
+
     private List<StockMovement> movements;
 
     //directed associations to other control classes (note N8 of the UML Design Specification)
@@ -68,6 +70,28 @@ public class Inventory {
         for (SaleDetail detail : sale.getDetails()) {
             applyMovement(new StockMovement(movements.size() + 1, detail.getProduct(), MovementType.VOIDED_SALE,
                     detail.getQuantity(), sale, null, sale.getVoidedBy(), sale.getVoidReason()));
+        }
+    }
+
+    /**
+     * UC-07: registers a new product and loads its initial stock with an adjustment
+     * (AS-05, FR-05.4). The data is checked before the product is registered, so a product
+     * is never left registered without the stock that the user wrote.
+     */
+    public void registerProduct(Product product, double initialStock, User user) {
+        if (product == null) {
+            throw new IllegalArgumentException("Los datos del producto no son válidos");
+        }
+        if (initialStock < 0) {
+            throw new IllegalArgumentException("El stock inicial no puede ser negativo");
+        }
+        product.checkQuantity(initialStock);
+        if (initialStock > 0 && (user == null || !user.hasPermission(Role.ADJUST_STOCK))) {
+            throw new SecurityException("No tiene permiso para cargar el stock inicial");
+        }
+        productCatalog.registerProduct(product);
+        if (initialStock > 0) {
+            adjustStock(product, initialStock, INITIAL_INVENTORY, user);
         }
     }
 

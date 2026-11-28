@@ -34,8 +34,12 @@ public class CustomerManager {
      */
     public void registerCustomer(Customer customer) {
         accessManager.requirePermission(Role.MANAGE_CUSTOMERS);
-        if (customer == null || !customer.validate()) {
+        if (customer == null) {
             throw new IllegalArgumentException("Los datos del cliente no son válidos");
+        }
+        String error = customer.findDataError();
+        if (!error.isEmpty()) {
+            throw new IllegalArgumentException(error);
         }
         if (isRegistered(customer.getIdentificationNumber())) {
             throw new IllegalArgumentException("Ya existe un cliente con la identificación "

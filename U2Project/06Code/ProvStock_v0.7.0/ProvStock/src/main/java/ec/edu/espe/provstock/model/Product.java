@@ -93,6 +93,25 @@ public class Product {
         }
     }
 
+    /**
+     * RF03: profit margin over the sale price, in percent with 2 decimals:
+     * (sale price - purchase cost) / sale price x 100.
+     */
+    public BigDecimal getProfitMargin() {
+        if (!Money.isPositive(salePrice) || purchaseCost == null) {
+            return Money.ZERO;
+        }
+        return salePrice.subtract(purchaseCost).multiply(BigDecimal.valueOf(100))
+                .divide(salePrice, Money.SCALE, Money.ROUNDING);
+    }
+
+    /**
+     * Profit of one unit: sale price - purchase cost.
+     */
+    public BigDecimal getUnitProfit() {
+        return Money.round(salePrice.subtract(purchaseCost));
+    }
+
     public boolean hasStock(double quantity) {
         return currentStock >= quantity;
     }

@@ -2,6 +2,7 @@ package ec.edu.espe.provstock.controller;
 
 import ec.edu.espe.provstock.model.Category;
 import ec.edu.espe.provstock.model.Product;
+import ec.edu.espe.provstock.model.ProductInfo;
 import ec.edu.espe.provstock.model.Role;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -42,14 +43,15 @@ public class ProductCatalog {
         products.add(product);
     }
 
-    public void updateProduct(Product product) {
+    /**
+     * UC-07: changes the data of a product. The code and the stock do not change (BR-08, FR-03.3).
+     */
+    public void updateProduct(Product product, ProductInfo newData) {
         accessManager.requirePermission(Role.MANAGE_PRODUCTS);
         if (!products.contains(product)) {
             throw new IllegalArgumentException("El producto no existe");
         }
-        if (!product.validate()) {
-            throw new IllegalArgumentException("Los datos del producto no son válidos");
-        }
+        product.update(newData);
     }
 
     public void deactivateProduct(Product product) {

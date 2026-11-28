@@ -1,7 +1,9 @@
 package ec.edu.espe.provstock.view;
 
+import ec.edu.espe.provstock.controller.AccessManager;
 import ec.edu.espe.provstock.controller.ProductCatalog;
 import ec.edu.espe.provstock.model.Product;
+import ec.edu.espe.provstock.model.Role;
 import ec.edu.espe.provstock.persistence.FileManager;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -17,11 +19,13 @@ public class ConsoleHelper {
     private final InputReader input;
     private final ProductCatalog productCatalog;
     private final FileManager fileManager;
+    private final AccessManager accessManager;
 
     public ConsoleHelper(AppContext context) {
         this.input = context.getInput();
         this.productCatalog = context.getProductCatalog();
         this.fileManager = context.getFileManager();
+        this.accessManager = context.getAccessManager();
     }
 
     /**
@@ -75,11 +79,15 @@ public class ConsoleHelper {
             System.out.println("No se encontraron productos.");
             return;
         }
-        System.out.printf("%-10s %-28s %-16s %10s %-6s %9s  %-10s%n", "Código", "Nombre", "Categoría", "Stock",
-                "Unidad", "Precio", "Ubicación");
+        //RF03: the margin uses the purchase cost, so only the roles that manage products see it
+        boolean showMargin = accessManager.checkPermission(Role.MANAGE_PRODUCTS);
+        System.out.printf("%-10s %-28s %-16s %10s %-6s %9s  %-10s%s%n", "Código", "Nombre", "Categoría", "Stock",
+                "Unidad", "Precio", "Ubicación", showMargin ? "  Margen" : "");
         for (Product product : products) {
-            System.out.println(formatProduct(product));
+            System.out.println(formatProduct(product)
+                    + (showMargin ? String.format("  %6.2f%%", product.getProfitMargin()) : ""));
         }
+        System.out.println("(*) Stock igual o menor al mínimo");
     }
 
     public String formatProduct(Product product) {
@@ -87,7 +95,7 @@ public class ConsoleHelper {
         return String.format("%-10s %-28s %-16s %10.2f %-6s %9.2f  %-10s%s", product.getCode(),
                 TextFormat.cut(product.getName(), 28), TextFormat.cut(product.getCategory().getLabel(), 16),
                 product.getCurrentStock(), product.getUnitOfMeasure().getSymbol(), product.getSalePrice(),
-                TextFormat.location(product), product.isLowStock() ? "  (stock bajo)" : "");
+                TextFormat.location(product), product.isLowStock() ? " *" : "  ");
     }
 
     /**
