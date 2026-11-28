@@ -7,6 +7,7 @@ import ec.edu.espe.provstock.controller.StockMonitor;
 import ec.edu.espe.provstock.model.Category;
 import ec.edu.espe.provstock.model.Product;
 import ec.edu.espe.provstock.model.StockMovement;
+import ec.edu.espe.provstock.utils.Formats;
 import java.util.List;
 
 /**
@@ -55,7 +56,7 @@ public class InventoryMenu {
                 "Referencia");
         for (StockMovement movement : movements) {
             System.out.printf("%-4d %-17s %-14s %+10.2f %-12s %s%n", movement.getId(),
-                    movement.getDateTime().format(TextFormat.DATE_TIME), movement.getType().getLabel(), movement.getQuantity(),
+                    Formats.dateTime(movement.getDateTime()), movement.getType().getLabel(), movement.getQuantity(),
                     movement.getUser().getUsername(), reference(movement));
         }
         System.out.println("Stock actual: " + product.getCurrentStock() + " " + product.getUnitOfMeasure().getSymbol());
@@ -98,7 +99,7 @@ public class InventoryMenu {
                 "Ubicación");
         for (Product product : products) {
             System.out.printf("%-10s %-30s %10.2f %10.2f %-6s  %-10s%n", product.getCode(),
-                    TextFormat.cut(product.getName(), 30), product.getCurrentStock(), product.getMinimumStock(),
+                    Formats.cut(product.getName(), 30), product.getCurrentStock(), product.getMinimumStock(),
                     product.getUnitOfMeasure().getSymbol(), TextFormat.location(product));
         }
     }

@@ -3,18 +3,16 @@ package ec.edu.espe.provstock.model;
 import ec.edu.espe.provstock.utils.Money;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Inventory report with the value of the stock (FR-09.2). (RF09)
+ * It only calculates the data; the view and the CSV exporter give it its format (CC-15, D2).
  *
  * @author Pachacama Andres, Parra Carlos, Paucar Matias, ByteWorks, @ESPE
  */
 public class InventoryReport {
-
-    private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private LocalDateTime generatedAt;
     private List<Product> products;
@@ -46,27 +44,20 @@ public class InventoryReport {
         return Money.round(total);
     }
 
+    public int getLowStockCount() {
+        int count = 0;
+        for (Product product : products) {
+            if (product.isLowStock()) {
+                count++;
+            }
+        }
+        return count;
+    }
+
     @Override
     public String toString() {
-        StringBuilder text = new StringBuilder();
-        text.append("REPORTE DE INVENTARIO\n");
-        text.append("Generado: ").append(generatedAt == null ? "-" : generatedAt.format(DATE_TIME)).append("\n");
-        text.append("-".repeat(88)).append("\n");
-        text.append(String.format("%-10s %-28s %-6s %10s %10s %9s %10s%n",
-                "Codigo", "Producto", "Unidad", "Stock", "Minimo", "Costo", "Valor"));
-        for (Product product : products) {
-            String name = product.getName().length() <= 28 ? product.getName()
-                    : product.getName().substring(0, 27) + ".";
-            text.append(String.format("%-10s %-28s %-6s %10.2f %10.2f %9.2f %10.2f%s%n",
-                    product.getCode(), name, product.getUnitOfMeasure().getSymbol(), product.getCurrentStock(),
-                    product.getMinimumStock(), product.getPurchaseCost(), product.getStockValue(),
-                    product.isLowStock() ? " *" : ""));
-        }
-        text.append("-".repeat(88)).append("\n");
-        text.append(String.format("Productos: %d%n", products.size()));
-        text.append(String.format("Valor total del stock: $%.2f%n", getTotalStockValue()));
-        text.append("(*) Stock igual o menor al minimo\n");
-        return text.toString();
+        return "InventoryReport{" + "generatedAt=" + generatedAt + ", products=" + products.size()
+                + ", totalStockValue=" + getTotalStockValue() + '}';
     }
 
     public LocalDateTime getGeneratedAt() {

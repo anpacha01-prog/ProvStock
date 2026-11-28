@@ -2,9 +2,7 @@ package ec.edu.espe.provstock.model;
 
 import ec.edu.espe.provstock.utils.Money;
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -12,21 +10,18 @@ import java.util.Map;
 
 /**
  * Sales report of a period (FR-09.1). (RF09)
+ * It only calculates the data; the view and the CSV exporter give it its format (CC-15, D2).
  *
  * @author Pachacama Andres, Parra Carlos, Paucar Matias, ByteWorks, @ESPE
  */
 public class SalesReport {
 
-    private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
-
-    private LocalDate startDate;
-    private LocalDate endDate;
+    private final Period period;
     private LocalDateTime generatedAt;
     private List<Sale> sales;
 
-    public SalesReport(LocalDate startDate, LocalDate endDate, List<Sale> sales) {
-        this.startDate = startDate;
-        this.endDate = endDate;
+    public SalesReport(Period period, List<Sale> sales) {
+        this.period = period;
         this.sales = new ArrayList<>(sales);
     }
 
@@ -36,8 +31,7 @@ public class SalesReport {
     public void generate() {
         List<Sale> salesOfPeriod = new ArrayList<>();
         for (Sale sale : sales) {
-            LocalDate date = sale.getDateTime().toLocalDate();
-            if (!date.isBefore(startDate) && !date.isAfter(endDate)) {
+            if (period.contains(sale.getDateTime())) {
                 salesOfPeriod.add(sale);
             }
         }
@@ -78,6 +72,19 @@ public class SalesReport {
         return Money.round(vat);
     }
 
+    /**
+     * @return the users that registered sales in the period, in order of appearance
+     */
+    public List<User> getSalespeople() {
+        List<User> salespeople = new ArrayList<>();
+        for (Sale sale : sales) {
+            if (!salespeople.contains(sale.getRegisteredBy())) {
+                salespeople.add(sale.getRegisteredBy());
+            }
+        }
+        return salespeople;
+    }
+
     public BigDecimal getTotalBySalesperson(User user) {
         BigDecimal total = BigDecimal.ZERO;
         for (Sale sale : sales) {
@@ -98,6 +105,13 @@ public class SalesReport {
         return products;
     }
 
+    /**
+     * @return the quantity of the product sold in the period (voided sales are not counted)
+     */
+    public double getQuantitySold(Product product) {
+        return getQuantitiesSold().getOrDefault(product, 0.0);
+    }
+
     private Map<Product, Double> getQuantitiesSold() {
         Map<Product, Double> quantities = new LinkedHashMap<>();
         for (Sale sale : sales) {
@@ -113,65 +127,12 @@ public class SalesReport {
 
     @Override
     public String toString() {
-        StringBuilder text = new StringBuilder();
-        text.append("REPORTE DE VENTAS\n");
-        text.append("Periodo: ").append(startDate).append(" a ").append(endDate).append("\n");
-        text.append("Generado: ").append(generatedAt == null ? "-" : generatedAt.format(DATE_TIME)).append("\n");
-        appendSales(text);
-        appendTotalsBySalesperson(text);
-        appendBestSellingProducts(text);
-        return text.toString();
+        return "SalesReport{" + "period=" + period + ", generatedAt=" + generatedAt + ", sales=" + sales.size()
+                + ", totalSold=" + getTotalSold() + '}';
     }
 
-    private void appendSales(StringBuilder text) {
-        text.append("-".repeat(86)).append("\n");
-        text.append(String.format("%-6s %-17s %-22s %-14s %-10s %10s%n",
-                "Num", "Fecha", "Cliente", "Vendedor", "Estado", "Total"));
-        for (Sale sale : sales) {
-            text.append(String.format("%-6d %-17s %-22s %-14s %-10s %10.2f%n",
-                    sale.getNumber(), sale.getDateTime().format(DATE_TIME), cut(sale.getCustomer().getName(), 22),
-                    cut(sale.getRegisteredBy().getUsername(), 14), sale.getStatus().getLabel(), sale.getTotal()));
-        }
-        text.append("-".repeat(86)).append("\n");
-        text.append(String.format("Ventas registradas: %d%n", getSalesCount()));
-        text.append(String.format("Total vendido:      $%.2f%n", getTotalSold()));
-        text.append(String.format("IVA recaudado:      $%.2f%n", getVatCollected()));
-    }
-
-    private void appendTotalsBySalesperson(StringBuilder text) {
-        text.append("\nTotal por vendedor:\n");
-        List<User> salespeople = new ArrayList<>();
-        for (Sale sale : sales) {
-            if (!salespeople.contains(sale.getRegisteredBy())) {
-                salespeople.add(sale.getRegisteredBy());
-            }
-        }
-        for (User user : salespeople) {
-            text.append(String.format("  %-30s $%.2f%n", user.getFullName(), getTotalBySalesperson(user)));
-        }
-    }
-
-    private void appendBestSellingProducts(StringBuilder text) {
-        text.append("\nProductos mas vendidos:\n");
-        Map<Product, Double> quantities = getQuantitiesSold();
-        int position = 1;
-        for (Product product : getBestSellingProducts(5)) {
-            text.append(String.format("  %d. %-12s %-35s %.2f %s%n", position, product.getCode(),
-                    cut(product.getName(), 35), quantities.get(product), product.getUnitOfMeasure().getSymbol()));
-            position++;
-        }
-    }
-
-    private static String cut(String text, int length) {
-        return text.length() <= length ? text : text.substring(0, length - 1) + ".";
-    }
-
-    public LocalDate getStartDate() {
-        return startDate;
-    }
-
-    public LocalDate getEndDate() {
-        return endDate;
+    public Period getPeriod() {
+        return period;
     }
 
     public LocalDateTime getGeneratedAt() {

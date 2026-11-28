@@ -2,31 +2,25 @@ package ec.edu.espe.provstock.model;
 
 import ec.edu.espe.provstock.utils.Money;
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Products without sales in a period (FR-09.5). (RF09)
+ * It only calculates the data; the view and the CSV exporter give it its format (CC-15, D2).
  *
  * @author Pachacama Andres, Parra Carlos, Paucar Matias, ByteWorks, @ESPE
  */
 public class SlowMovingProductsReport {
 
-    private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
-
-    private LocalDate startDate;
-    private LocalDate endDate;
+    private final Period period;
     private LocalDateTime generatedAt;
     private List<Product> products;
     private List<Sale> sales;
 
-    public SlowMovingProductsReport(LocalDate startDate, LocalDate endDate, List<Product> products,
-            List<Sale> sales) {
-        this.startDate = startDate;
-        this.endDate = endDate;
+    public SlowMovingProductsReport(Period period, List<Product> products, List<Sale> sales) {
+        this.period = period;
         this.products = new ArrayList<>(products);
         this.sales = new ArrayList<>(sales);
     }
@@ -43,8 +37,7 @@ public class SlowMovingProductsReport {
         }
         List<Sale> salesOfPeriod = new ArrayList<>();
         for (Sale sale : sales) {
-            LocalDate date = sale.getDateTime().toLocalDate();
-            if (!sale.isVoided() && !date.isBefore(startDate) && !date.isAfter(endDate)) {
+            if (!sale.isVoided() && period.contains(sale.getDateTime())) {
                 salesOfPeriod.add(sale);
             }
         }
@@ -56,19 +49,22 @@ public class SlowMovingProductsReport {
     public List<Product> getProductsWithoutSales() {
         List<Product> productsWithoutSales = new ArrayList<>();
         for (Product product : products) {
-            boolean sold = false;
-            for (Sale sale : sales) {
-                for (SaleDetail detail : sale.getDetails()) {
-                    if (detail.getProduct() == product) {
-                        sold = true;
-                    }
-                }
-            }
-            if (!sold) {
+            if (!wasSold(product)) {
                 productsWithoutSales.add(product);
             }
         }
         return productsWithoutSales;
+    }
+
+    private boolean wasSold(Product product) {
+        for (Sale sale : sales) {
+            for (SaleDetail detail : sale.getDetails()) {
+                if (detail.getProduct() == product) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /**
@@ -84,31 +80,12 @@ public class SlowMovingProductsReport {
 
     @Override
     public String toString() {
-        StringBuilder text = new StringBuilder();
-        text.append("REPORTE DE PRODUCTOS SIN MOVIMIENTO\n");
-        text.append("Periodo: ").append(startDate).append(" a ").append(endDate).append("\n");
-        text.append("Generado: ").append(generatedAt == null ? "-" : generatedAt.format(DATE_TIME)).append("\n");
-        text.append("-".repeat(76)).append("\n");
-        text.append(String.format("%-10s %-32s %-6s %10s %12s%n", "Codigo", "Producto", "Unidad", "Stock", "Valor"));
-        List<Product> productsWithoutSales = getProductsWithoutSales();
-        for (Product product : productsWithoutSales) {
-            String name = product.getName().length() <= 32 ? product.getName()
-                    : product.getName().substring(0, 31) + ".";
-            text.append(String.format("%-10s %-32s %-6s %10.2f %12.2f%n", product.getCode(), name,
-                    product.getUnitOfMeasure().getSymbol(), product.getCurrentStock(), product.getStockValue()));
-        }
-        text.append("-".repeat(76)).append("\n");
-        text.append(String.format("Productos sin ventas: %d%n", productsWithoutSales.size()));
-        text.append(String.format("Valor inmovilizado: $%.2f%n", getImmobilizedValue()));
-        return text.toString();
+        return "SlowMovingProductsReport{" + "period=" + period + ", generatedAt=" + generatedAt
+                + ", productsWithoutSales=" + getProductsWithoutSales().size() + '}';
     }
 
-    public LocalDate getStartDate() {
-        return startDate;
-    }
-
-    public LocalDate getEndDate() {
-        return endDate;
+    public Period getPeriod() {
+        return period;
     }
 
     public LocalDateTime getGeneratedAt() {

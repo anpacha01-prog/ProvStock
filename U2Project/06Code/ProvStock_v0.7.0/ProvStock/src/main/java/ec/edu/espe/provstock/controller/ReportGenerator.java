@@ -1,6 +1,7 @@
 package ec.edu.espe.provstock.controller;
 
 import ec.edu.espe.provstock.model.InventoryReport;
+import ec.edu.espe.provstock.model.Period;
 import ec.edu.espe.provstock.model.PurchaseReport;
 import ec.edu.espe.provstock.model.Role;
 import ec.edu.espe.provstock.model.SaleFilter;
@@ -10,9 +11,9 @@ import ec.edu.espe.provstock.persistence.FileManager;
 import java.time.LocalDate;
 
 /**
- * Creates the four reports (UC-19, UC-20). (RF09)
- * Before every report the data is read again from the JSON database (FileManager),
- * so the report always shows what is saved; then the report is exported to CSV.
+ * Creates the reports (UC-19, UC-20). (RF09)
+ * The reports only return data; the view shows them and CsvReportExporter writes the CSV (CC-15, D2).
+ * Before every report the data is read again from the JSON database (FileManager).
  *
  * @author Pachacama Andres, Parra Carlos, Paucar Matias, ByteWorks, @ESPE
  */
@@ -35,9 +36,8 @@ public class ReportGenerator {
     }
 
     public SalesReport generateSalesReport(LocalDate start, LocalDate end) {
-        checkPeriod(start, end);
-        readDatabase();
-        SalesReport report = new SalesReport(start, end, salesManager.filterSales(new SaleFilter().from(start).to(end)));
+        Period period = startReport(start, end);
+        SalesReport report = new SalesReport(period, salesManager.filterSales(new SaleFilter().from(start).to(end)));
         report.generate();
         return report;
     }
@@ -51,20 +51,28 @@ public class ReportGenerator {
     }
 
     public PurchaseReport generatePurchaseReport(LocalDate start, LocalDate end) {
-        checkPeriod(start, end);
-        readDatabase();
-        PurchaseReport report = new PurchaseReport(start, end, purchasingManager.getPurchases(start, end));
+        Period period = startReport(start, end);
+        PurchaseReport report = new PurchaseReport(period, purchasingManager.getPurchases(start, end));
         report.generate();
         return report;
     }
 
     public SlowMovingProductsReport generateSlowMovingReport(LocalDate start, LocalDate end) {
-        checkPeriod(start, end);
-        readDatabase();
-        SlowMovingProductsReport report = new SlowMovingProductsReport(start, end,
-                productCatalog.getActiveProducts(), salesManager.filterSales(new SaleFilter().from(start).to(end)));
+        Period period = startReport(start, end);
+        SlowMovingProductsReport report = new SlowMovingProductsReport(period, productCatalog.getActiveProducts(),
+                salesManager.filterSales(new SaleFilter().from(start).to(end)));
         report.generate();
         return report;
+    }
+
+    /**
+     * D6: only the owner generates reports. The Period checks the dates (CC-03).
+     */
+    private Period startReport(LocalDate start, LocalDate end) {
+        accessManager.requirePermission(Role.GENERATE_REPORTS);
+        Period period = new Period(start, end);
+        readDatabase();
+        return period;
     }
 
     /**
@@ -73,17 +81,6 @@ public class ReportGenerator {
     private void readDatabase() {
         if (fileManager != null && fileManager.hasSavedData()) {
             fileManager.loadAll();
-        }
-    }
-
-    private void checkPeriod(LocalDate start, LocalDate end) {
-        //D6: only the owner generates reports
-        accessManager.requirePermission(Role.GENERATE_REPORTS);
-        if (start == null || end == null) {
-            throw new IllegalArgumentException("Debe ingresar la fecha de inicio y la fecha de fin");
-        }
-        if (start.isAfter(end)) {
-            throw new IllegalArgumentException("La fecha de inicio no puede ser posterior a la fecha de fin");
         }
     }
 }

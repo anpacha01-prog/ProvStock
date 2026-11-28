@@ -5,6 +5,7 @@ import ec.edu.espe.provstock.controller.ProductCatalog;
 import ec.edu.espe.provstock.model.Product;
 import ec.edu.espe.provstock.model.Role;
 import ec.edu.espe.provstock.persistence.FileManager;
+import ec.edu.espe.provstock.utils.Formats;
 import java.util.List;
 import java.util.NoSuchElementException;
 
@@ -93,7 +94,7 @@ public class ConsoleHelper {
     public String formatProduct(Product product) {
         //UC-06: the list shows the location of the product in the warehouse
         return String.format("%-10s %-28s %-16s %10.2f %-6s %9.2f  %-10s%s", product.getCode(),
-                TextFormat.cut(product.getName(), 28), TextFormat.cut(product.getCategory().getLabel(), 16),
+                Formats.cut(product.getName(), 28), Formats.cut(product.getCategory().getLabel(), 16),
                 product.getCurrentStock(), product.getUnitOfMeasure().getSymbol(), product.getSalePrice(),
                 TextFormat.location(product), product.isLowStock() ? " *" : "  ");
     }

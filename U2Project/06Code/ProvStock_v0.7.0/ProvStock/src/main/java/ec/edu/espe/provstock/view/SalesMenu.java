@@ -11,6 +11,7 @@ import ec.edu.espe.provstock.model.Sale;
 import ec.edu.espe.provstock.model.SaleDetail;
 import ec.edu.espe.provstock.model.SaleFilter;
 import ec.edu.espe.provstock.model.SaleStatus;
+import ec.edu.espe.provstock.utils.Formats;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -168,7 +169,7 @@ public class SalesMenu {
 
     private void printSaleHeader(Sale sale) {
         if (sale.getNumber() != 0) {
-            System.out.println("Venta Nº " + sale.getNumber() + "   " + sale.getDateTime().format(TextFormat.DATE_TIME)
+            System.out.println("Venta Nº " + sale.getNumber() + "   " + Formats.dateTime(sale.getDateTime())
                     + "   Estado: " + sale.getStatus().getLabel());
         }
         System.out.println("Cliente: " + sale.getCustomer().getName() + " (" + sale.getCustomer().getIdentification()
@@ -180,7 +181,7 @@ public class SalesMenu {
         System.out.printf("%-10s %-26s %10s %10s %10s%n", "Código", "Producto", "Cantidad", "P. unit.", "Subtotal");
         for (SaleDetail detail : sale.getDetails()) {
             System.out.printf("%-10s %-26s %10.2f %10.2f %10.2f%n", detail.getProduct().getCode(),
-                    TextFormat.cut(detail.getProduct().getName(), 26), detail.getQuantity(), detail.getUnitPrice(),
+                    Formats.cut(detail.getProduct().getName(), 26), detail.getQuantity(), detail.getUnitPrice(),
                     detail.calculateSubtotal());
         }
     }
@@ -191,7 +192,7 @@ public class SalesMenu {
         System.out.printf("%60s %10.2f%n", "IVA " + TextFormat.percent(sale.getVatRate()) + ":", sale.getVatAmount());
         System.out.printf("%60s %10.2f%n", "TOTAL:", sale.getTotal());
         if (sale.isVoided()) {
-            System.out.println("ANULADA el " + sale.getVoidDateTime().format(TextFormat.DATE_TIME) + " por "
+            System.out.println("ANULADA el " + Formats.dateTime(sale.getVoidDateTime()) + " por "
                     + sale.getVoidedBy().getUsername() + ". Motivo: " + sale.getVoidReason());
         }
     }
@@ -249,7 +250,7 @@ public class SalesMenu {
                 "Total");
         for (Sale sale : sales) {
             System.out.printf("%-6d %-17s %-26s %-12s %-11s %10.2f%n", sale.getNumber(),
-                    sale.getDateTime().format(TextFormat.DATE_TIME), TextFormat.cut(sale.getCustomer().getName(), 26),
+                    Formats.dateTime(sale.getDateTime()), Formats.cut(sale.getCustomer().getName(), 26),
                     sale.getRegisteredBy().getUsername(), sale.getStatus().getLabel(), sale.getTotal());
         }
         int number = input.readInt("Número de venta para ver el detalle (0 para volver): ");

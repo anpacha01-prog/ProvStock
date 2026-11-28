@@ -2,29 +2,24 @@ package ec.edu.espe.provstock.model;
 
 import ec.edu.espe.provstock.utils.Money;
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Purchases report by supplier of a period (FR-09.3). (RF09)
+ * It only calculates the data; the view and the CSV exporter give it its format (CC-15, D2).
  *
  * @author Pachacama Andres, Parra Carlos, Paucar Matias, ByteWorks, @ESPE
  */
 public class PurchaseReport {
 
-    private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
-
-    private LocalDate startDate;
-    private LocalDate endDate;
+    private final Period period;
     private LocalDateTime generatedAt;
     private List<Purchase> purchases;
 
-    public PurchaseReport(LocalDate startDate, LocalDate endDate, List<Purchase> purchases) {
-        this.startDate = startDate;
-        this.endDate = endDate;
+    public PurchaseReport(Period period, List<Purchase> purchases) {
+        this.period = period;
         this.purchases = new ArrayList<>(purchases);
     }
 
@@ -34,8 +29,7 @@ public class PurchaseReport {
     public void generate() {
         List<Purchase> purchasesOfPeriod = new ArrayList<>();
         for (Purchase purchase : purchases) {
-            LocalDate date = purchase.getDateTime().toLocalDate();
-            if (!date.isBefore(startDate) && !date.isAfter(endDate)) {
+            if (period.contains(purchase.getDateTime())) {
                 purchasesOfPeriod.add(purchase);
             }
         }
@@ -53,30 +47,16 @@ public class PurchaseReport {
 
     public BigDecimal getTotalBySupplier(Supplier supplier) {
         BigDecimal total = BigDecimal.ZERO;
-        for (Purchase purchase : purchases) {
-            if (purchase.getSupplier() == supplier) {
-                total = total.add(purchase.getTotal());
-            }
+        for (Purchase purchase : getPurchasesOf(supplier)) {
+            total = total.add(purchase.getTotal());
         }
         return Money.round(total);
     }
 
-    @Override
-    public String toString() {
-        StringBuilder text = new StringBuilder();
-        text.append("REPORTE DE COMPRAS POR PROVEEDOR\n");
-        text.append("Periodo: ").append(startDate).append(" a ").append(endDate).append("\n");
-        text.append("Generado: ").append(generatedAt == null ? "-" : generatedAt.format(DATE_TIME)).append("\n");
-        for (Supplier supplier : getSuppliers()) {
-            appendSupplier(text, supplier);
-        }
-        text.append("-".repeat(80)).append("\n");
-        text.append(String.format("Compras: %d%n", purchases.size()));
-        text.append(String.format("Costo total: $%.2f%n", getTotalCost()));
-        return text.toString();
-    }
-
-    private List<Supplier> getSuppliers() {
+    /**
+     * @return the suppliers of the purchases of the period, in order of appearance
+     */
+    public List<Supplier> getSuppliers() {
         List<Supplier> suppliers = new ArrayList<>();
         for (Purchase purchase : purchases) {
             if (!suppliers.contains(purchase.getSupplier())) {
@@ -86,26 +66,24 @@ public class PurchaseReport {
         return suppliers;
     }
 
-    private void appendSupplier(StringBuilder text, Supplier supplier) {
-        text.append("-".repeat(80)).append("\n");
-        text.append(supplier.getName()).append(" (RUC ").append(supplier.getRuc()).append(")\n");
+    public List<Purchase> getPurchasesOf(Supplier supplier) {
+        List<Purchase> result = new ArrayList<>();
         for (Purchase purchase : purchases) {
             if (purchase.getSupplier() == supplier) {
-                String invoice = purchase.getSupplierInvoiceNumber();
-                text.append(String.format("  Compra %-5d %-17s Factura %-20s $%10.2f%n",
-                        purchase.getNumber(), purchase.getDateTime().format(DATE_TIME),
-                        invoice.isEmpty() ? "-" : invoice, purchase.getTotal()));
+                result.add(purchase);
             }
         }
-        text.append(String.format("  Total del proveedor: $%.2f%n", getTotalBySupplier(supplier)));
+        return result;
     }
 
-    public LocalDate getStartDate() {
-        return startDate;
+    @Override
+    public String toString() {
+        return "PurchaseReport{" + "period=" + period + ", generatedAt=" + generatedAt + ", purchases="
+                + purchases.size() + ", totalCost=" + getTotalCost() + '}';
     }
 
-    public LocalDate getEndDate() {
-        return endDate;
+    public Period getPeriod() {
+        return period;
     }
 
     public LocalDateTime getGeneratedAt() {

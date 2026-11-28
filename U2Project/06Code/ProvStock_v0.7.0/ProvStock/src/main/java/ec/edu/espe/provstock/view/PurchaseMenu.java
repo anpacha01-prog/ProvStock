@@ -6,6 +6,7 @@ import ec.edu.espe.provstock.model.Product;
 import ec.edu.espe.provstock.model.Purchase;
 import ec.edu.espe.provstock.model.PurchaseDetail;
 import ec.edu.espe.provstock.model.Supplier;
+import ec.edu.espe.provstock.utils.Formats;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -191,7 +192,7 @@ public class PurchaseMenu {
         System.out.printf("%-10s %-26s %10s %10s %10s%n", "Código", "Producto", "Cantidad", "C. unit.", "Subtotal");
         for (PurchaseDetail detail : purchase.getDetails()) {
             System.out.printf("%-10s %-26s %10.2f %10.2f %10.2f%n", detail.getProduct().getCode(),
-                    TextFormat.cut(detail.getProduct().getName(), 26), detail.getQuantity(), detail.getUnitCost(),
+                    Formats.cut(detail.getProduct().getName(), 26), detail.getQuantity(), detail.getUnitCost(),
                     detail.calculateSubtotal());
         }
         System.out.printf("%60s %10.2f%n", "TOTAL:", purchase.calculateTotal());
