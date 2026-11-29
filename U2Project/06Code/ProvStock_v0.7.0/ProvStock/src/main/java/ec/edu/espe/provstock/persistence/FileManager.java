@@ -7,6 +7,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 import ec.edu.espe.provstock.controller.AccessManager;
 import ec.edu.espe.provstock.controller.CustomerManager;
 import ec.edu.espe.provstock.controller.Inventory;
@@ -40,10 +41,12 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 
 /**
  * Persistence: the database of ProvStock is a set of JSON files in the "data" folder,
@@ -56,6 +59,8 @@ import java.util.Map;
  * RUC, sale or purchase number), like a foreign key in a database.
  *
  * The JSON is written and read with the Gson library (com.google.gson).
+ * The permissions written in role.json are only informative: the roles are fixed in
+ * AccessManager (FR-01.1), so editing the file can not give more permissions.
  *
  * The stock of the products is NOT saved: it is rebuilt from the saved stock movements,
  * so it is always equal to the sum of its movements (FR-03.3, N4).
@@ -111,8 +116,8 @@ public class FileManager {
     }
 
     /**
-     * Writes ALL the data again. It is called after every operation of the menu, so the
-     * files always have the current data: what was there, what is new and what changed.
+     * Writes ALL the data again. It is called after every operation that changes data
+     * (CC-14), so the files always have the current data: what was there, what is new and what changed.
      */
     public void saveAll() {
         try {
@@ -140,10 +145,12 @@ public class FileManager {
         try {
             restoreAll(readAllFiles());
         } catch (IOException e) {
+            //E22: the message says the file, the record and the field that is wrong
             throw new UncheckedIOException("No se pudieron leer los datos: " + e.getMessage(), e);
-        } catch (RuntimeException e) {
-            //for example, a field that is missing or has the wrong type in a JSON file
-            throw new UncheckedIOException("No se pudieron leer los datos: " + e.getMessage(), new IOException(e));
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            //the data of the files breaks a rule of the model (for example, a stock that would be negative)
+            throw new UncheckedIOException("Los datos guardados no son coherentes: " + e.getMessage(),
+                    new IOException(e));
         }
     }
 
@@ -161,7 +168,6 @@ public class FileManager {
     }
 
     private void restoreAll(LoadedData data) throws IOException {
-        accessManager.restoreRoles(new ArrayList<>(data.roles.values()));
         accessManager.restoreUsers(new ArrayList<>(data.users.values()));
         customerManager.restoreCustomers(new ArrayList<>(data.customers.values()));
         productCatalog.restoreProducts(new ArrayList<>(data.products.values()));
@@ -376,17 +382,22 @@ public class FileManager {
     }
 
     // =====================================================================
-    // Load: every JsonObject of the array becomes an object of the model
+    // Load: every record of the array becomes an object of the model
     // =====================================================================
+
+    /**
+     * The roles are the three fixed roles of AccessManager (FR-01.1): role.json only says
+     * which ones exist. A role name that is not one of them is an error.
+     */
     private Map<String, Role> loadRoles() throws IOException {
         Map<String, Role> roles = new LinkedHashMap<>();
-        for (JsonObject json : readArray(ROLE)) {
-            List<String> permissions = new ArrayList<>();
-            for (JsonElement permission : json.getAsJsonArray("permissions")) {
-                permissions.add(permission.getAsString());
+        for (Record record : readArray(ROLE)) {
+            String name = record.text("name");
+            try {
+                roles.put(name, accessManager.findRole(name));
+            } catch (NoSuchElementException e) {
+                throw record.error("el rol \"" + name + "\" no existe");
             }
-            Role role = new Role(readInt(json, "id"), readText(json, "name"), permissions);
-            roles.put(role.getName(), role);
         }
         //if role.json does not exist yet, the three fixed roles of AccessManager are used
         if (roles.isEmpty()) {
@@ -399,10 +410,10 @@ public class FileManager {
 
     private Map<String, User> loadUsers(Map<String, Role> roles) throws IOException {
         Map<String, User> users = new LinkedHashMap<>();
-        for (JsonObject json : readArray(USER)) {
-            Role role = find(roles, readText(json, "role"), USER);
-            User user = new User(readInt(json, "id"), readText(json, "username"), readText(json, "fullName"), role,
-                    readText(json, "passwordHash"), readText(json, "salt"), json.get("active").getAsBoolean());
+        for (Record record : readArray(USER)) {
+            Role role = record.find(roles, "role");
+            User user = new User(record.integer("id"), record.text("username"), record.text("fullName"), role,
+                    record.text("passwordHash"), record.text("salt"), record.bool("active"));
             users.put(user.getUsername(), user);
         }
         return users;
@@ -410,11 +421,11 @@ public class FileManager {
 
     private Map<String, Customer> loadCustomers() throws IOException {
         Map<String, Customer> customers = new LinkedHashMap<>();
-        for (JsonObject json : readArray(CUSTOMER)) {
-            Customer customer = new Customer(readInt(json, "id"), readText(json, "identificationType"),
-                    readText(json, "identificationNumber"), readText(json, "name"), readText(json, "phone"),
-                    readText(json, "email"), readText(json, "address"));
-            if (!json.get("active").getAsBoolean() && !customer.isFinalConsumer()) {
+        for (Record record : readArray(CUSTOMER)) {
+            Customer customer = new Customer(record.integer("id"), record.text("identificationType"),
+                    record.text("identificationNumber"), record.text("name"), record.optionalText("phone"),
+                    record.optionalText("email"), record.optionalText("address"));
+            if (!record.bool("active") && !customer.isFinalConsumer()) {
                 customer.deactivate();
             }
             customers.put(customer.getIdentificationNumber(), customer);
@@ -424,9 +435,15 @@ public class FileManager {
 
     private Map<String, Product> loadProducts() throws IOException {
         Map<String, Product> products = new LinkedHashMap<>();
-        for (JsonObject json : readArray(PRODUCT)) {
-            Product product = new Product(readInt(json, "id"), readText(json, "code"), readProductInfo(json));
-            if (!json.get("active").getAsBoolean()) {
+        for (Record record : readArray(PRODUCT)) {
+            ProductInfo info = new ProductInfo(record.text("name"), record.enumValue("category", Category.class),
+                    record.enumValue("unitOfMeasure", UnitOfMeasure.class))
+                    .withDescription(record.optionalText("description")).withBrand(record.optionalText("brand"))
+                    .withLocation(record.optionalText("location"))
+                    .withPrices(record.decimal("purchaseCost"), record.decimal("salePrice"))
+                    .withMinimumStock(record.number("minimumStock"));
+            Product product = new Product(record.integer("id"), record.text("code"), info);
+            if (!record.bool("active")) {
                 product.deactivate();
             }
             products.put(product.getCode(), product);
@@ -436,10 +453,11 @@ public class FileManager {
 
     private Map<String, Supplier> loadSuppliers() throws IOException {
         Map<String, Supplier> suppliers = new LinkedHashMap<>();
-        for (JsonObject json : readArray(SUPPLIER)) {
-            Supplier supplier = new Supplier(readInt(json, "id"), readText(json, "ruc"), readText(json, "name"),
-                    readText(json, "contactPerson"), readText(json, "phone"), readText(json, "email"), readText(json, "address"));
-            if (!json.get("active").getAsBoolean()) {
+        for (Record record : readArray(SUPPLIER)) {
+            Supplier supplier = new Supplier(record.integer("id"), record.text("ruc"), record.text("name"),
+                    record.optionalText("contactPerson"), record.optionalText("phone"), record.optionalText("email"),
+                    record.optionalText("address"));
+            if (!record.bool("active")) {
                 supplier.deactivate();
             }
             suppliers.put(supplier.getRuc(), supplier);
@@ -448,49 +466,44 @@ public class FileManager {
     }
 
     private Map<Integer, Sale> loadSales(LoadedData data) throws IOException {
-        Map<Integer, List<JsonObject>> detailsBySale = groupLines(SALE_DETAIL, "saleNumber");
+        Map<Integer, List<Record>> detailsBySale = groupLines(SALE_DETAIL, "saleNumber");
         Map<Integer, Sale> sales = new LinkedHashMap<>();
-        for (JsonObject json : readArray(SALE)) {
-            int number = readInt(json, "number");
-            Sale sale = new Sale(find(data.customers, readText(json, "customer"), SALE),
-                    find(data.users, readText(json, "registeredBy"), SALE), readDecimal(json, "vatRate"));
-            sale.setPaymentMethod(PaymentMethod.valueOf(readText(json, "paymentMethod")));
-            for (JsonObject line : detailsBySale.getOrDefault(number, new ArrayList<>())) {
-                sale.restoreDetail(find(data.products, readText(line, "productCode"), SALE_DETAIL),
-                        readDouble(line, "quantity"), readDecimal(line, "unitPrice"));
+        for (Record record : readArray(SALE)) {
+            int number = record.integer("number");
+            Sale sale = new Sale(record.find(data.customers, "customer"), record.find(data.users, "registeredBy"),
+                    record.decimal("vatRate"));
+            sale.setPaymentMethod(record.enumValue("paymentMethod", PaymentMethod.class));
+            for (Record line : detailsBySale.getOrDefault(number, new ArrayList<>())) {
+                sale.restoreDetail(line.find(data.products, "productCode"), line.number("quantity"),
+                        line.decimal("unitPrice"));
             }
             //the totals are calculated again from the lines, not copied from the file
             sale.calculateTotal();
             sale.setNumber(number);
-            sale.setDateTime(LocalDateTime.parse(readText(json, "dateTime")));
-            restoreVoid(sale, json, data);
+            sale.setDateTime(record.dateTime("dateTime"));
+            if (record.enumValue("status", SaleStatus.class) == SaleStatus.VOIDED) {
+                sale.restoreVoid(record.text("voidReason"), record.dateTime("voidDateTime"),
+                        record.find(data.users, "voidedBy"));
+            }
             sales.put(number, sale);
         }
         return sales;
     }
 
-    private void restoreVoid(Sale sale, JsonObject json, LoadedData data) throws IOException {
-        if (SaleStatus.valueOf(readText(json, "status")) == SaleStatus.VOIDED) {
-            sale.restoreVoid(readText(json, "voidReason"), LocalDateTime.parse(readText(json, "voidDateTime")),
-                    find(data.users, readText(json, "voidedBy"), SALE));
-        }
-    }
-
     private Map<Integer, Purchase> loadPurchases(LoadedData data) throws IOException {
-        Map<Integer, List<JsonObject>> detailsByPurchase = groupLines(PURCHASE_DETAIL, "purchaseNumber");
+        Map<Integer, List<Record>> detailsByPurchase = groupLines(PURCHASE_DETAIL, "purchaseNumber");
         Map<Integer, Purchase> purchases = new LinkedHashMap<>();
-        for (JsonObject json : readArray(PURCHASE)) {
-            int number = readInt(json, "number");
-            Purchase purchase = new Purchase(find(data.suppliers, readText(json, "supplierRuc"), PURCHASE),
-                    find(data.users, readText(json, "registeredBy"), PURCHASE),
-                    readText(json, "supplierInvoiceNumber"));
-            for (JsonObject line : detailsByPurchase.getOrDefault(number, new ArrayList<>())) {
-                purchase.restoreDetail(find(data.products, readText(line, "productCode"), PURCHASE_DETAIL),
-                        readDouble(line, "quantity"), readDecimal(line, "unitCost"));
+        for (Record record : readArray(PURCHASE)) {
+            int number = record.integer("number");
+            Purchase purchase = new Purchase(record.find(data.suppliers, "supplierRuc"),
+                    record.find(data.users, "registeredBy"), record.optionalText("supplierInvoiceNumber"));
+            for (Record line : detailsByPurchase.getOrDefault(number, new ArrayList<>())) {
+                purchase.restoreDetail(line.find(data.products, "productCode"), line.number("quantity"),
+                        line.decimal("unitCost"));
             }
             purchase.calculateTotal();
             purchase.setNumber(number);
-            purchase.setDateTime(LocalDateTime.parse(readText(json, "dateTime")));
+            purchase.setDateTime(record.dateTime("dateTime"));
             purchases.put(number, purchase);
         }
         return purchases;
@@ -499,26 +512,25 @@ public class FileManager {
     /**
      * Reads the lines of a detail file grouped by the number of their sale or purchase.
      */
-    private Map<Integer, List<JsonObject>> groupLines(String fileName, String numberField) throws IOException {
-        Map<Integer, List<JsonObject>> linesByNumber = new LinkedHashMap<>();
-        for (JsonObject line : readArray(fileName)) {
-            linesByNumber.computeIfAbsent(readInt(line, numberField), k -> new ArrayList<>()).add(line);
+    private Map<Integer, List<Record>> groupLines(String fileName, String numberField) throws IOException {
+        Map<Integer, List<Record>> linesByNumber = new LinkedHashMap<>();
+        for (Record line : readArray(fileName)) {
+            int number = line.integer(numberField);
+            linesByNumber.computeIfAbsent(number, k -> new ArrayList<>()).add(line);
         }
         return linesByNumber;
     }
 
     private List<StockMovement> loadStockMovements(LoadedData data) throws IOException {
         List<StockMovement> movements = new ArrayList<>();
-        for (JsonObject json : readArray(STOCK_MOVEMENT)) {
-            Sale sale = isNull(json, "saleNumber") ? null
-                    : find(data.sales, readInt(json, "saleNumber"), STOCK_MOVEMENT);
-            Purchase purchase = isNull(json, "purchaseNumber") ? null
-                    : find(data.purchases, readInt(json, "purchaseNumber"), STOCK_MOVEMENT);
-            movements.add(new StockMovement(readInt(json, "id"), LocalDateTime.parse(readText(json, "dateTime")),
-                    find(data.products, readText(json, "productCode"), STOCK_MOVEMENT),
-                    MovementType.valueOf(readText(json, "type")),
-                    readDouble(json, "quantity"), sale, purchase,
-                    find(data.users, readText(json, "user"), STOCK_MOVEMENT), readText(json, "reason")));
+        for (Record record : readArray(STOCK_MOVEMENT)) {
+            Sale sale = record.isEmpty("saleNumber") ? null : record.findByNumber(data.sales, "saleNumber");
+            Purchase purchase = record.isEmpty("purchaseNumber") ? null
+                    : record.findByNumber(data.purchases, "purchaseNumber");
+            movements.add(new StockMovement(record.integer("id"), record.dateTime("dateTime"),
+                    record.find(data.products, "productCode"), record.enumValue("type", MovementType.class),
+                    record.number("quantity"), sale, purchase, record.find(data.users, "user"),
+                    record.optionalText("reason")));
         }
         return movements;
     }
@@ -527,8 +539,12 @@ public class FileManager {
         if (!Files.exists(folder.resolve(SETTINGS))) {
             return salesManager.getVatRate();
         }
-        JsonObject json = read(SETTINGS).getAsJsonObject();
-        return isNull(json, "vatRate") ? salesManager.getVatRate() : readDecimal(json, "vatRate");
+        JsonElement json = read(SETTINGS);
+        if (!json.isJsonObject()) {
+            throw new IOException(SETTINGS + ": se esperaba un objeto { ... }");
+        }
+        Record record = new Record(SETTINGS, 1, json.getAsJsonObject());
+        return record.isEmpty("vatRate") ? salesManager.getVatRate() : record.decimal("vatRate");
     }
 
     // =====================================================================
@@ -559,8 +575,8 @@ public class FileManager {
     /**
      * Reads a file that has a JSON array. If the file does not exist, it returns no records.
      */
-    private List<JsonObject> readArray(String fileName) throws IOException {
-        List<JsonObject> records = new ArrayList<>();
+    private List<Record> readArray(String fileName) throws IOException {
+        List<Record> records = new ArrayList<>();
         if (!Files.exists(folder.resolve(fileName))) {
             return records;
         }
@@ -568,56 +584,147 @@ public class FileManager {
         if (!json.isJsonArray()) {
             throw new IOException(fileName + ": se esperaba una lista [ ... ]");
         }
+        int position = 1;
         for (JsonElement element : json.getAsJsonArray()) {
-            records.add(element.getAsJsonObject());
+            if (!element.isJsonObject()) {
+                throw new IOException(fileName + ", registro " + position + ": se esperaba un objeto { ... }");
+            }
+            records.add(new Record(fileName, position, element.getAsJsonObject()));
+            position++;
         }
         return records;
     }
 
-    private static <K, V> V find(Map<K, V> map, K key, String fileName) throws IOException {
-        V value = map.get(key);
-        if (value == null) {
-            throw new IOException(fileName + ": no existe " + key);
-        }
-        return value;
-    }
-
-    private static ProductInfo readProductInfo(JsonObject json) {
-        return new ProductInfo(readText(json, "name"), Category.valueOf(readText(json, "category")),
-                UnitOfMeasure.valueOf(readText(json, "unitOfMeasure")))
-                .withDescription(readText(json, "description")).withBrand(readText(json, "brand"))
-                .withLocation(readText(json, "location"))
-                .withPrices(readDecimal(json, "purchaseCost"), readDecimal(json, "salePrice"))
-                .withMinimumStock(readDouble(json, "minimumStock"));
-    }
-
-    private static boolean isNull(JsonObject json, String name) {
-        return !json.has(name) || json.get(name).isJsonNull();
-    }
-
-    /**
-     * A missing field or a null field means "no value" (for example, a movement without a reason).
-     */
-    private static String readText(JsonObject json, String name) {
-        return isNull(json, name) ? null : json.get(name).getAsString();
-    }
-
-    private static int readInt(JsonObject json, String name) {
-        return json.get(name).getAsInt();
-    }
-
-    private static double readDouble(JsonObject json, String name) {
-        return json.get(name).getAsDouble();
-    }
-
-    /**
-     * Amounts and rates are read as BigDecimal, so no decimals are lost (decision D3).
-     */
-    private static BigDecimal readDecimal(JsonObject json, String name) {
-        return json.get(name).getAsBigDecimal();
-    }
-
     private static String formatDateTime(LocalDateTime dateTime) {
         return dateTime == null ? null : dateTime.toString();
+    }
+
+    /**
+     * One object of a JSON file. E22: every read says the file, the number of the record
+     * and the field when something is missing or has a wrong value, for example
+     * "product.json, registro 3: falta el campo \"salePrice\"".
+     */
+    private static class Record {
+
+        private final String fileName;
+        private final int position;
+        private final JsonObject json;
+
+        Record(String fileName, int position, JsonObject json) {
+            this.fileName = fileName;
+            this.position = position;
+            this.json = json;
+        }
+
+        IOException error(String problem) {
+            return new IOException(fileName + ", registro " + position + ": " + problem);
+        }
+
+        boolean isEmpty(String field) {
+            return !json.has(field) || json.get(field).isJsonNull();
+        }
+
+        /**
+         * A missing field or a null field means "no value" (for example, a customer without email).
+         */
+        String optionalText(String field) throws IOException {
+            if (isEmpty(field)) {
+                return null;
+            }
+            return required(field).getAsString();
+        }
+
+        String text(String field) throws IOException {
+            String value = required(field).getAsString();
+            if (value.isBlank()) {
+                throw error("el campo \"" + field + "\" está vacío");
+            }
+            return value;
+        }
+
+        int integer(String field) throws IOException {
+            try {
+                return required(field).getAsInt();
+            } catch (NumberFormatException e) {
+                throw wrongValue(field);
+            }
+        }
+
+        double number(String field) throws IOException {
+            try {
+                return required(field).getAsDouble();
+            } catch (NumberFormatException e) {
+                throw wrongValue(field);
+            }
+        }
+
+        BigDecimal decimal(String field) throws IOException {
+            try {
+                return required(field).getAsBigDecimal();
+            } catch (NumberFormatException e) {
+                throw wrongValue(field);
+            }
+        }
+
+        boolean bool(String field) throws IOException {
+            JsonPrimitive value = required(field);
+            if (!value.isBoolean()) {
+                throw wrongValue(field);
+            }
+            return value.getAsBoolean();
+        }
+
+        LocalDateTime dateTime(String field) throws IOException {
+            try {
+                return LocalDateTime.parse(text(field));
+            } catch (DateTimeParseException e) {
+                throw wrongValue(field);
+            }
+        }
+
+        <E extends Enum<E>> E enumValue(String field, Class<E> type) throws IOException {
+            try {
+                return Enum.valueOf(type, text(field));
+            } catch (IllegalArgumentException e) {
+                throw wrongValue(field);
+            }
+        }
+
+        /**
+         * Finds the object that the field points to (like a foreign key).
+         */
+        <V> V find(Map<String, V> map, String field) throws IOException {
+            V value = map.get(text(field));
+            if (value == null) {
+                throw error("no existe " + text(field) + " (campo \"" + field + "\")");
+            }
+            return value;
+        }
+
+        /**
+         * Finds the sale or purchase that the field points to by its number.
+         */
+        <V> V findByNumber(Map<Integer, V> map, String field) throws IOException {
+            V value = map.get(integer(field));
+            if (value == null) {
+                throw error("no existe el número " + integer(field) + " (campo \"" + field + "\")");
+            }
+            return value;
+        }
+
+        private JsonPrimitive required(String field) throws IOException {
+            if (isEmpty(field)) {
+                throw error("falta el campo \"" + field + "\"");
+            }
+            JsonElement value = json.get(field);
+            if (!value.isJsonPrimitive()) {
+                throw wrongValue(field);
+            }
+            return value.getAsJsonPrimitive();
+        }
+
+        private IOException wrongValue(String field) {
+            return error("el campo \"" + field + "\" no tiene un valor válido (" + json.get(field) + ")");
+        }
     }
 }

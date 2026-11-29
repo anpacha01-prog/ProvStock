@@ -47,20 +47,33 @@ public class ConsoleHelper {
 
     /**
      * If an action fails (invalid data, no permission, etc.) the message is shown
-     * and the program goes back to the menu.
+     * and the program goes back to the menu. It is used for the actions that only read data.
      */
     public void runSafely(Runnable action) {
         try {
             action.run();
         } catch (RuntimeException e) {
             System.out.println("Error: " + e.getMessage());
+        }
+    }
+
+    /**
+     * CC-14: like runSafely(), and then the JSON files are updated. It is used only for the
+     * actions that change data; the data is saved even if the action failed in the middle.
+     */
+    public void runAndSave(Runnable action) {
+        try {
+            runSafely(action);
         } finally {
-            //persistence: after every operation the JSON files are updated with the current data
             saveData();
         }
     }
 
-    private void saveData() {
+    /**
+     * Persistence: writes the current data in the JSON files. The menus call it after an
+     * operation that changes data (CC-14).
+     */
+    public void saveData() {
         try {
             fileManager.saveAll();
         } catch (RuntimeException e) {

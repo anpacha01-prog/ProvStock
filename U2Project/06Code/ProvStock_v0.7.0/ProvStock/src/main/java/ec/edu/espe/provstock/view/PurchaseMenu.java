@@ -37,9 +37,9 @@ public class PurchaseMenu {
             int option = console.showMenu("Gestionar proveedores", "Volver", "Registrar proveedor",
                     "Actualizar proveedor", "Desactivar proveedor", "Buscar proveedores");
             switch (option) {
-                case 1 -> console.runSafely(this::registerSupplier);
-                case 2 -> console.runSafely(this::updateSupplier);
-                case 3 -> console.runSafely(this::deactivateSupplier);
+                case 1 -> console.runAndSave(this::registerSupplier);
+                case 2 -> console.runAndSave(this::updateSupplier);
+                case 3 -> console.runAndSave(this::deactivateSupplier);
                 case 4 -> printSuppliers(purchasingManager.searchSuppliers(
                         input.readOptionalText("Nombre o RUC (Enter para todos): ")));
                 case 0 -> {
@@ -180,6 +180,7 @@ public class PurchaseMenu {
             System.out.println("Error: " + e.getMessage());
             return false;
         }
+        console.saveData();
         System.out.println("Compra Nº " + purchase.getNumber() + " registrada. El stock fue actualizado.");
         return true;
     }

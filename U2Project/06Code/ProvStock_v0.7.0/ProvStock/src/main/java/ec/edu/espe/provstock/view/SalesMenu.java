@@ -104,7 +104,10 @@ public class SalesMenu {
     private Customer chooseUnregisteredCustomer() {
         System.out.println("El cliente no está registrado.");
         if (input.readYesNo("¿Desea registrarlo ahora?")) {
-            return customerMenu.registerCustomer();
+            Customer customer = customerMenu.registerCustomer();
+            //the customer is saved now, even if the sale is cancelled later (CC-14)
+            console.saveData();
+            return customer;
         }
         if (input.readYesNo("¿Vender a Consumidor Final?")) {
             return customerManager.getFinalConsumer();
@@ -143,6 +146,7 @@ public class SalesMenu {
             System.out.println("Error: " + e.getMessage());
             return false;
         }
+        console.saveData();
         System.out.println("Venta Nº " + sale.getNumber() + " registrada correctamente.");
         warnLowStock(sale);
         return true;
@@ -211,6 +215,7 @@ public class SalesMenu {
         String reason = input.readText("Motivo de la anulación: ");
         if (input.readYesNo("¿Anular la venta Nº " + sale.getNumber() + "? Los productos volverán al stock")) {
             salesManager.voidSale(sale, reason);
+            console.saveData();
             System.out.println("Venta anulada y stock restaurado.");
         }
     }
@@ -220,6 +225,7 @@ public class SalesMenu {
         double newRate = input.readNonNegativeDouble("Nueva tasa en porcentaje (por ejemplo 15): ");
         if (input.readYesNo("¿Cambiar el IVA a " + newRate + "%? Solo afecta a las ventas nuevas")) {
             salesManager.updateVatRate(BigDecimal.valueOf(newRate).movePointLeft(2));
+            console.saveData();
             System.out.println("Tasa de IVA actualizada a " + TextFormat.percent(salesManager.getVatRate()) + ".");
         }
     }

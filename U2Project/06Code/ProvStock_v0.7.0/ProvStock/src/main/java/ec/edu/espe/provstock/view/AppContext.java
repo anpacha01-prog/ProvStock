@@ -8,6 +8,7 @@ import ec.edu.espe.provstock.controller.PurchasingManager;
 import ec.edu.espe.provstock.controller.ReportGenerator;
 import ec.edu.espe.provstock.controller.SalesManager;
 import ec.edu.espe.provstock.controller.StockMonitor;
+import ec.edu.espe.provstock.persistence.BackupManager;
 import ec.edu.espe.provstock.persistence.FileManager;
 
 /**
@@ -29,7 +30,8 @@ public class AppContext {
     private final FileManager fileManager = new FileManager(accessManager, customerManager, productCatalog,
             inventory, salesManager, purchasingManager);
     private final ReportGenerator reportGenerator = new ReportGenerator(salesManager, purchasingManager,
-            productCatalog, fileManager, accessManager);
+            productCatalog, accessManager);
+    private final BackupManager backupManager = new BackupManager();
 
     public InputReader getInput() {
         return input;
@@ -69,5 +71,9 @@ public class AppContext {
 
     public ReportGenerator getReportGenerator() {
         return reportGenerator;
+    }
+
+    public BackupManager getBackupManager() {
+        return backupManager;
     }
 }

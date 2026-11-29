@@ -81,6 +81,7 @@ public class InventoryMenu {
         double quantity = input.readDouble("Cantidad a ajustar (positiva suma, negativa resta): ");
         String reason = input.readText("Motivo del ajuste: ");
         inventory.adjustStock(product, quantity, reason, accessManager.getCurrentUser());
+        console.saveData();
         System.out.println("Stock ajustado. Nuevo stock: " + product.getCurrentStock());
         if (stockMonitor.checkProduct(product)) {
             System.out.println("Aviso: el producto quedó con stock bajo.");
