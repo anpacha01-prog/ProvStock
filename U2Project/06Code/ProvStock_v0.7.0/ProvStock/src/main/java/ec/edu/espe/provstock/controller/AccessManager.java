@@ -40,7 +40,7 @@ public class AccessManager {
                 Role.DEACTIVATE_CUSTOMERS, Role.VIEW_PRODUCTS, Role.MANAGE_PRODUCTS, Role.REGISTER_SALE,
                 Role.VOID_SALE, Role.UPDATE_VAT_RATE, Role.ADJUST_STOCK, Role.VIEW_INVENTORY,
                 Role.MANAGE_SUPPLIERS, Role.REGISTER_PURCHASE, Role.VIEW_SALES_HISTORY, Role.RECEIVE_ALERTS,
-                Role.GENERATE_REPORTS);
+                Role.GENERATE_REPORTS, Role.CREATE_BACKUP);
 
         roles.add(new Role(1, Role.SALESPERSON, salespersonPermissions));
         roles.add(new Role(2, Role.WAREHOUSE_CLERK, warehouseClerkPermissions));
@@ -152,8 +152,9 @@ public class AccessManager {
     /**
      * Replaces the users with the ones read from the data files. If the file had no users,
      * the default owner account is kept so the system can still be used.
-     * If somebody is logged in (the data is read again to create a report), the session
-     * is kept with the same user read from the file.
+     * If somebody is logged in, the session is kept with the same user read from the file.
+     * The roles are not read from the files: the three roles and their permissions are
+     * fixed in this class (FR-01.1), so editing role.json can not give more permissions.
      */
     public void restoreUsers(List<User> savedUsers) {
         if (savedUsers == null || savedUsers.isEmpty()) {
@@ -165,17 +166,6 @@ public class AccessManager {
         if (loggedIn && isRegistered(currentUsername)) {
             currentUser = findUser(currentUsername);
         }
-    }
-
-    /**
-     * Replaces the roles with the ones read from the data files. If the file had no roles,
-     * the three fixed roles created in the constructor are kept.
-     */
-    public void restoreRoles(List<Role> savedRoles) {
-        if (savedRoles == null || savedRoles.isEmpty()) {
-            return;
-        }
-        roles = new ArrayList<>(savedRoles);
     }
 
     /**

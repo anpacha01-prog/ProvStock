@@ -31,8 +31,8 @@ public class CustomerMenu {
             int option = console.showMenu("Gestionar clientes", "Volver", "Registrar cliente",
                     "Actualizar cliente", "Desactivar cliente", "Buscar clientes (identificación o nombre)");
             switch (option) {
-                case 1 -> console.runSafely(this::registerCustomer);
-                case 2 -> console.runSafely(this::updateCustomer);
+                case 1 -> console.runAndSave(this::registerCustomer);
+                case 2 -> console.runAndSave(this::updateCustomer);
                 case 3 -> deactivateIfAllowed();
                 case 4 -> searchCustomers();
                 case 0 -> {
@@ -77,7 +77,7 @@ public class CustomerMenu {
 
     private void deactivateIfAllowed() {
         if (accessManager.checkPermission(Role.DEACTIVATE_CUSTOMERS)) {
-            console.runSafely(this::deactivateCustomer);
+            console.runAndSave(this::deactivateCustomer);
         } else {
             System.out.println("Solo el propietario puede desactivar clientes.");
         }

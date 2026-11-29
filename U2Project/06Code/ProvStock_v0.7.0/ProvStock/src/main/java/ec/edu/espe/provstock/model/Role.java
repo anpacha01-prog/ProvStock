@@ -32,6 +32,7 @@ public class Role {
     public static final String VIEW_SALES_HISTORY = "VIEW_SALES_HISTORY";
     public static final String RECEIVE_ALERTS = "RECEIVE_ALERTS";
     public static final String GENERATE_REPORTS = "GENERATE_REPORTS";
+    public static final String CREATE_BACKUP = "CREATE_BACKUP";
 
     private int id;
     private String name;

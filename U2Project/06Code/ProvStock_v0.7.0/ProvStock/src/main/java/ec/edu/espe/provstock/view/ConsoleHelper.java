@@ -60,11 +60,14 @@ public class ConsoleHelper {
                 | NoSuchElementException e) {
             //expected errors: invalid data, an operation not allowed, no permission or a record that does not exist
             System.out.println("Error: " + e.getMessage());
+<<<<<<< HEAD
         } catch (UncheckedIOException e) {
             System.out.println("Error de archivos: " + e.getMessage());
         } catch (RuntimeException e) {
             //an error that the program did not expect: the class name helps to find it
             System.out.println("Error inesperado (" + e.getClass().getSimpleName() + "): " + e.getMessage());
+=======
+>>>>>>> 08c61198dc983f05f608ee5631639e9f0c722916
         }
     }
 

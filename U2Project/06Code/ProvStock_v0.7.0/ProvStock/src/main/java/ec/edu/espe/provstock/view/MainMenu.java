@@ -53,6 +53,7 @@ public class MainMenu {
                 console.showInvalidOption();
                 continue;
             }
+            //CC-14: the options save the data themselves, only after an operation that changes it
             console.runSafely(allowed.get(option - 1).action);
         }
     }

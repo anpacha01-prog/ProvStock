@@ -29,6 +29,7 @@ public class UserMenu {
         String newPassword = input.readPassword(NEW_PASSWORD_PROMPT);
         String confirm = input.readPassword("Confirme la nueva contraseña: ");
         if (accessManager.changeOwnPassword(current, newPassword, confirm)) {
+            console.saveData();
             System.out.println("Contraseña cambiada correctamente.");
         } else {
             System.out.println("No se cambió la contraseña: la actual es incorrecta, la nueva tiene menos "
@@ -41,10 +42,10 @@ public class UserMenu {
             int option = console.showMenu("Gestionar usuarios", "Volver", "Crear usuario", "Actualizar usuario",
                     "Desactivar usuario", "Restablecer contraseña", "Listar usuarios");
             switch (option) {
-                case 1 -> console.runSafely(this::createUser);
-                case 2 -> console.runSafely(this::updateUser);
-                case 3 -> console.runSafely(this::deactivateUser);
-                case 4 -> console.runSafely(this::resetUserPassword);
+                case 1 -> console.runAndSave(this::createUser);
+                case 2 -> console.runAndSave(this::updateUser);
+                case 3 -> console.runAndSave(this::deactivateUser);
+                case 4 -> console.runAndSave(this::resetUserPassword);
                 case 5 -> listUsers();
                 case 0 -> {
                     return;
