@@ -41,9 +41,9 @@ public class ProductMenu {
             int option = console.showMenu("Gestionar productos", "Volver", "Registrar producto",
                     "Actualizar producto", "Desactivar producto", "Listar productos activos");
             switch (option) {
-                case 1 -> console.runSafely(this::registerProduct);
-                case 2 -> console.runSafely(this::updateProduct);
-                case 3 -> console.runSafely(this::deactivateProduct);
+                case 1 -> console.runAndSave(this::registerProduct);
+                case 2 -> console.runAndSave(this::updateProduct);
+                case 3 -> console.runAndSave(this::deactivateProduct);
                 case 4 -> console.printProducts(productCatalog.getActiveProducts());
                 case 0 -> {
                     return;
@@ -65,6 +65,7 @@ public class ProductMenu {
         inventory.registerProduct(product, initialStock, accessManager.getCurrentUser());
         System.out.println("Producto registrado con id " + product.getId() + ". Margen de ganancia: "
                 + product.getProfitMargin() + " %");
+        console.printNewAlerts();
     }
 
     private ProductInfo readNewProductInfo() {

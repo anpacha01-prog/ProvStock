@@ -3,10 +3,10 @@ package ec.edu.espe.provstock.view;
 import ec.edu.espe.provstock.controller.AccessManager;
 import ec.edu.espe.provstock.controller.CustomerManager;
 import ec.edu.espe.provstock.controller.SalesManager;
-import ec.edu.espe.provstock.controller.StockMonitor;
 import ec.edu.espe.provstock.model.Customer;
 import ec.edu.espe.provstock.model.PaymentMethod;
 import ec.edu.espe.provstock.model.Product;
+import ec.edu.espe.provstock.model.Role;
 import ec.edu.espe.provstock.model.Sale;
 import ec.edu.espe.provstock.model.SaleDetail;
 import ec.edu.espe.provstock.model.SaleFilter;
@@ -28,7 +28,6 @@ public class SalesMenu {
     private final SalesManager salesManager;
     private final CustomerManager customerManager;
     private final AccessManager accessManager;
-    private final StockMonitor stockMonitor;
     private final ConsoleHelper console;
     private final CustomerMenu customerMenu;
 
@@ -37,7 +36,6 @@ public class SalesMenu {
         this.salesManager = context.getSalesManager();
         this.customerManager = context.getCustomerManager();
         this.accessManager = context.getAccessManager();
-        this.stockMonitor = context.getStockMonitor();
         this.console = console;
         this.customerMenu = customerMenu;
     }
@@ -104,7 +102,10 @@ public class SalesMenu {
     private Customer chooseUnregisteredCustomer() {
         System.out.println("El cliente no está registrado.");
         if (input.readYesNo("¿Desea registrarlo ahora?")) {
-            return customerMenu.registerCustomer();
+            Customer customer = customerMenu.registerCustomer();
+            //the customer is saved now, even if the sale is cancelled later (CC-14)
+            console.saveData();
+            return customer;
         }
         if (input.readYesNo("¿Vender a Consumidor Final?")) {
             return customerManager.getFinalConsumer();
@@ -143,21 +144,10 @@ public class SalesMenu {
             System.out.println("Error: " + e.getMessage());
             return false;
         }
+        console.saveData();
         System.out.println("Venta Nº " + sale.getNumber() + " registrada correctamente.");
-        warnLowStock(sale);
+        console.printNewAlerts();
         return true;
-    }
-
-    /**
-     * UC-11 includes UC-17: warn if a product reached its minimum stock.
-     */
-    private void warnLowStock(Sale sale) {
-        for (SaleDetail detail : sale.getDetails()) {
-            if (stockMonitor.checkProduct(detail.getProduct())) {
-                System.out.println("  Aviso: " + detail.getProduct().getName() + " quedó con stock bajo ("
-                        + detail.getProduct().getCurrentStock() + ").");
-            }
-        }
     }
 
     private void printSale(Sale sale) {
@@ -202,24 +192,41 @@ public class SalesMenu {
     // UC-09 Void sale, UC-10 Update VAT rate
     // =====================================================================
     public void voidSale() {
+        //OI-06: a salesperson sees the sales that he or she can void today
+        if (!accessManager.checkPermission(Role.VOID_SALE)) {
+            List<Sale> voidable = salesManager.getVoidableSales();
+            if (voidable.isEmpty()) {
+                System.out.println("No tiene ventas de hoy que pueda anular.");
+                return;
+            }
+            System.out.println("Sus ventas de hoy que puede anular:");
+            printSalesTable(voidable);
+        }
         Sale sale = salesManager.findSaleByNumber(input.readInt("Número de venta: "));
         printSale(sale);
         if (sale.isVoided()) {
             System.out.println("La venta ya está anulada.");
             return;
         }
+        //the controller gives the reason if the user can not void it (another salesperson or another day)
+        salesManager.checkCanVoid(sale);
         String reason = input.readText("Motivo de la anulación: ");
         if (input.readYesNo("¿Anular la venta Nº " + sale.getNumber() + "? Los productos volverán al stock")) {
             salesManager.voidSale(sale, reason);
+            console.saveData();
             System.out.println("Venta anulada y stock restaurado.");
+            console.printNewAlerts();
         }
     }
 
     public void updateVatRate() {
         System.out.println("Tasa de IVA actual: " + TextFormat.percent(salesManager.getVatRate()));
-        double newRate = input.readNonNegativeDouble("Nueva tasa en porcentaje (por ejemplo 15): ");
-        if (input.readYesNo("¿Cambiar el IVA a " + newRate + "%? Solo afecta a las ventas nuevas")) {
-            salesManager.updateVatRate(BigDecimal.valueOf(newRate).movePointLeft(2));
+        BigDecimal newRate = input.readDecimal("Nueva tasa en porcentaje (por ejemplo 15 o 12,5): ").movePointLeft(2);
+        //CC-12, E10: the rate is checked before asking for confirmation
+        salesManager.checkVatRate(newRate);
+        if (input.readYesNo("¿Cambiar el IVA a " + TextFormat.percent(newRate) + "? Solo afecta a las ventas nuevas")) {
+            salesManager.updateVatRate(newRate);
+            console.saveData();
             System.out.println("Tasa de IVA actualizada a " + TextFormat.percent(salesManager.getVatRate()) + ".");
         }
     }
@@ -242,6 +249,17 @@ public class SalesMenu {
         showSalesList(salesManager.filterSales(filter));
     }
 
+    private void printSalesTable(List<Sale> sales) {
+        System.out.printf("%-6s %-17s %-26s %-12s %-11s %10s%n", "Nº", "Fecha", "Cliente", "Vendedor", "Estado",
+                "Total");
+        for (Sale sale : sales) {
+            System.out.printf("%-6d %-17s %-26s %-12s %-11s %10.2f%n", sale.getNumber(),
+                    Formats.dateTime(sale.getDateTime()), Formats.cut(sale.getCustomer().getName(), 26),
+                    Formats.cut(sale.getRegisteredBy().getUsername(), 12), sale.getStatus().getLabel(),
+                    sale.getTotal());
+        }
+    }
+
     /**
      * RF07: totals of the listed sales; the voided sales are counted apart and not added.
      */
@@ -258,13 +276,7 @@ public class SalesMenu {
             System.out.println("No hay ventas con esos filtros.");
             return;
         }
-        System.out.printf("%-6s %-17s %-26s %-12s %-11s %10s%n", "Nº", "Fecha", "Cliente", "Vendedor", "Estado",
-                "Total");
-        for (Sale sale : sales) {
-            System.out.printf("%-6d %-17s %-26s %-12s %-11s %10.2f%n", sale.getNumber(),
-                    Formats.dateTime(sale.getDateTime()), Formats.cut(sale.getCustomer().getName(), 26),
-                    sale.getRegisteredBy().getUsername(), sale.getStatus().getLabel(), sale.getTotal());
-        }
+        printSalesTable(sales);
         printSummary(salesManager.summarize(sales));
         int number = input.readInt("Número de venta para ver el detalle (0 para volver): ");
         if (number != 0) {

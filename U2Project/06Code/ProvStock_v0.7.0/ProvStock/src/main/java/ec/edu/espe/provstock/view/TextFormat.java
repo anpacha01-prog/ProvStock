@@ -21,10 +21,10 @@ public final class TextFormat {
     }
 
     /**
-     * 0.15 -> "15%".
+     * 0.15 -> "15%", 0.125 -> "12.5%" (CC-12, E15: the decimals are not rounded away).
      */
     public static String percent(BigDecimal rate) {
-        return String.format("%.0f%%", rate.multiply(BigDecimal.valueOf(100)));
+        return rate.movePointRight(2).stripTrailingZeros().toPlainString() + "%";
     }
 
     /**

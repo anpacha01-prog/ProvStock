@@ -116,8 +116,9 @@ public class Sale {
 
     /**
      * BR-05, FR-04.8: a voided sale keeps its data and saves who voided it, when and why.
+     * SalesManager checks who can void it (the owner, or the salesperson on the same day, OI-06).
      */
-    public void voidSale(String reason, User owner) {
+    public void voidSale(String reason, User user) {
         if (number == 0) {
             throw new IllegalStateException("La venta todavía no está registrada");
         }
@@ -127,13 +128,13 @@ public class Sale {
         if (reason == null || reason.isBlank()) {
             throw new IllegalArgumentException("El motivo de anulación es obligatorio");
         }
-        if (owner == null) {
+        if (user == null) {
             throw new IllegalArgumentException("Se necesita el usuario que anula la venta");
         }
         this.status = SaleStatus.VOIDED;
         this.voidReason = reason;
         this.voidDateTime = LocalDateTime.now();
-        this.voidedBy = owner;
+        this.voidedBy = user;
     }
 
     /**

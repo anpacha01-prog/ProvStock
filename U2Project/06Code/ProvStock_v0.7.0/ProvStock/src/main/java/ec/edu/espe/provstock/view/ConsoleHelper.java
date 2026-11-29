@@ -1,11 +1,13 @@
 package ec.edu.espe.provstock.view;
 
 import ec.edu.espe.provstock.controller.AccessManager;
+import ec.edu.espe.provstock.controller.Inventory;
 import ec.edu.espe.provstock.controller.ProductCatalog;
 import ec.edu.espe.provstock.model.Product;
 import ec.edu.espe.provstock.model.Role;
 import ec.edu.espe.provstock.persistence.FileManager;
 import ec.edu.espe.provstock.utils.Formats;
+import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.NoSuchElementException;
 
@@ -21,12 +23,14 @@ public class ConsoleHelper {
     private final ProductCatalog productCatalog;
     private final FileManager fileManager;
     private final AccessManager accessManager;
+    private final Inventory inventory;
 
     public ConsoleHelper(AppContext context) {
         this.input = context.getInput();
         this.productCatalog = context.getProductCatalog();
         this.fileManager = context.getFileManager();
         this.accessManager = context.getAccessManager();
+        this.inventory = context.getInventory();
     }
 
     /**
@@ -47,24 +51,54 @@ public class ConsoleHelper {
 
     /**
      * If an action fails (invalid data, no permission, etc.) the message is shown
-     * and the program goes back to the menu.
+     * and the program goes back to the menu. It is used for the actions that only read data.
      */
     public void runSafely(Runnable action) {
         try {
             action.run();
-        } catch (RuntimeException e) {
+        } catch (IllegalArgumentException | IllegalStateException | SecurityException
+                | NoSuchElementException e) {
+            //expected errors: invalid data, an operation not allowed, no permission or a record that does not exist
             System.out.println("Error: " + e.getMessage());
+        } catch (UncheckedIOException e) {
+            System.out.println("Error de archivos: " + e.getMessage());
+        } catch (RuntimeException e) {
+            //an error that the program did not expect: the class name helps to find it
+            System.out.println("Error inesperado (" + e.getClass().getSimpleName() + "): " + e.getMessage());
+        }
+    }
+
+    /**
+     * CC-14: like runSafely(), and then the JSON files are updated. It is used only for the
+     * actions that change data; the data is saved even if the action failed in the middle.
+     */
+    public void runAndSave(Runnable action) {
+        try {
+            runSafely(action);
         } finally {
-            //persistence: after every operation the JSON files are updated with the current data
             saveData();
         }
     }
 
-    private void saveData() {
+    /**
+     * Persistence: writes the current data in the JSON files. The menus call it after an
+     * operation that changes data (CC-14).
+     */
+    public void saveData() {
         try {
             fileManager.saveAll();
         } catch (RuntimeException e) {
             System.out.println("Error al guardar: " + e.getMessage());
+        }
+    }
+
+    /**
+     * UC-17, CC-08: shows the products that the last stock movement left at or below their minimum.
+     */
+    public void printNewAlerts() {
+        for (Product product : inventory.getLastAlerts()) {
+            System.out.println("  Aviso: " + product.getName() + " quedó con stock bajo (" + product.getCurrentStock()
+                    + " " + product.getUnitOfMeasure().getSymbol() + "; mínimo " + product.getMinimumStock() + ").");
         }
     }
 

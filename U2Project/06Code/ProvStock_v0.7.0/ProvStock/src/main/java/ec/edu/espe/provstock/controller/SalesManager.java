@@ -7,7 +7,9 @@ import ec.edu.espe.provstock.model.Sale;
 import ec.edu.espe.provstock.model.SaleDetail;
 import ec.edu.espe.provstock.model.SaleFilter;
 import ec.edu.espe.provstock.model.SalesSummary;
+import ec.edu.espe.provstock.model.User;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -82,14 +84,58 @@ public class SalesManager {
 
     /**
      * UC-09 includes UC-11: the products return to the stock.
+     * OI-06 (Acta Nº 01): the owner can void any sale; a salesperson can void only the
+     * sales that he or she registered, and only on the same day.
      */
     public void voidSale(Sale sale, String reason) {
-        accessManager.requirePermission(Role.VOID_SALE);
-        if (!sales.contains(sale)) {
+        if (sale == null || !sales.contains(sale)) {
             throw new IllegalArgumentException("La venta no existe");
         }
+        checkCanVoid(sale);
         sale.voidSale(reason, accessManager.getCurrentUser());
         inventory.restoreSaleStock(sale);
+    }
+
+    /**
+     * @return true if the logged-in user can void the sale (OI-06)
+     */
+    public boolean canVoid(Sale sale) {
+        try {
+            checkCanVoid(sale);
+            return true;
+        } catch (SecurityException e) {
+            return false;
+        }
+    }
+
+    /**
+     * @throws SecurityException with the reason why the logged-in user can not void the sale
+     */
+    public void checkCanVoid(Sale sale) {
+        if (accessManager.checkPermission(Role.VOID_SALE)) {
+            return;
+        }
+        accessManager.requirePermission(Role.REGISTER_SALE);
+        User user = accessManager.getCurrentUser();
+        if (!sale.getRegisteredBy().getUsername().equalsIgnoreCase(user.getUsername())) {
+            throw new SecurityException("Solo puede anular las ventas que usted registró");
+        }
+        if (!sale.getDateTime().toLocalDate().equals(LocalDate.now())) {
+            throw new SecurityException("Solo puede anular las ventas de hoy; pida a la propietaria que anule esta venta");
+        }
+    }
+
+    /**
+     * OI-06: the sales that the logged-in user can void now and are not voided yet.
+     */
+    public List<Sale> getVoidableSales() {
+        List<Sale> result = new ArrayList<>();
+        for (Sale sale : sales) {
+            if (!sale.isVoided() && canVoid(sale)) {
+                result.add(sale);
+            }
+        }
+        return result;
     }
 
     public BigDecimal getVatRate() {
@@ -101,10 +147,19 @@ public class SalesManager {
      */
     public void updateVatRate(BigDecimal newRate) {
         accessManager.requirePermission(Role.UPDATE_VAT_RATE);
-        if (newRate == null || newRate.signum() < 0 || newRate.compareTo(BigDecimal.ONE) >= 0) {
+        checkVatRate(newRate);
+        vatRate = newRate;
+    }
+
+    /**
+     * CC-12, E10: the menu checks the rate with this method before it asks for confirmation.
+     *
+     * @throws IllegalArgumentException if the rate is not between 0 and 0.99
+     */
+    public void checkVatRate(BigDecimal rate) {
+        if (rate == null || rate.signum() < 0 || rate.compareTo(BigDecimal.ONE) >= 0) {
             throw new IllegalArgumentException("La tasa de IVA debe estar entre 0% y 99%");
         }
-        vatRate = newRate;
     }
 
     public List<Sale> getAllSales() {

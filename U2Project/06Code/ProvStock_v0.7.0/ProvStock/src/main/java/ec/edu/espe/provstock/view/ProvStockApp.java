@@ -4,7 +4,11 @@ import ec.edu.espe.provstock.controller.AccessManager;
 import ec.edu.espe.provstock.controller.StockMonitor;
 import ec.edu.espe.provstock.model.Role;
 import ec.edu.espe.provstock.model.User;
+import ec.edu.espe.provstock.persistence.BackupManager;
 import ec.edu.espe.provstock.persistence.FileManager;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Path;
 
 /**
  * Console application of ProvStock: Prov&Tec sales and inventory system.
@@ -44,7 +48,8 @@ public class ProvStockApp {
         mainMenu.addOption(Role.VIEW_PRODUCTS, "Buscar productos", products::searchProducts);
         mainMenu.addOption(Role.MANAGE_CUSTOMERS, "Gestionar clientes", customers::manageCustomers);
         mainMenu.addOption(Role.REGISTER_SALE, "Registrar venta", sales::registerSale);
-        mainMenu.addOption(Role.VOID_SALE, "Anular venta", sales::voidSale);
+        //OI-06: the salesperson can void his or her own sales of the day; SalesManager checks the limits
+        mainMenu.addOption(Role.REGISTER_SALE, "Anular venta", sales::voidSale);
         mainMenu.addOption(Role.VIEW_SALES_HISTORY, "Historial de ventas", sales::salesHistory);
         mainMenu.addOption(Role.UPDATE_VAT_RATE, "Actualizar tasa de IVA", sales::updateVatRate);
         mainMenu.addOption(Role.MANAGE_PRODUCTS, "Gestionar productos", products::manageProducts);
@@ -55,6 +60,7 @@ public class ProvStockApp {
         mainMenu.addOption(Role.RECEIVE_ALERTS, "Alertas de stock", inventory::stockAlerts);
         mainMenu.addOption(Role.GENERATE_REPORTS, "Generar reportes", new ReportMenu(context, console)::generateReports);
         mainMenu.addOption(Role.MANAGE_USERS, "Gestionar usuarios", users::manageUsers);
+        mainMenu.addOption(Role.CREATE_BACKUP, "Crear copia de seguridad", this::createBackup);
         mainMenu.addOption(null, "Cambiar mi contraseña", users::changePassword);
     }
 
@@ -76,11 +82,32 @@ public class ProvStockApp {
         try {
             fileManager.loadAll();
             System.out.println("Datos cargados desde la carpeta \"" + FileManager.DATA_FOLDER + "\".");
-            return true;
-        } catch (RuntimeException e) {
+        } catch (UncheckedIOException e) {
             System.out.println("Error al leer los datos: " + e.getMessage());
-            System.out.println("Revise los archivos de la carpeta \"" + FileManager.DATA_FOLDER + "\".");
+            System.out.println("Revise los archivos de la carpeta \"" + FileManager.DATA_FOLDER
+                    + "\" o copie los de la última copia de la carpeta \"" + BackupManager.BACKUP_FOLDER + "\".");
             return false;
+        }
+        //NFR-07: automatic backup every time the program starts, only after the data was read without errors
+        backup("Copia de seguridad automática");
+        return true;
+    }
+
+    /**
+     * NFR-07, Acta Nº 01 observation 2: option of the owner to make a backup at any moment.
+     */
+    private void createBackup() {
+        context.getAccessManager().requirePermission(Role.CREATE_BACKUP);
+        backup("Copia de seguridad");
+    }
+
+    private void backup(String title) {
+        try {
+            Path folder = context.getBackupManager().createBackup();
+            System.out.println(title + " creada en: " + folder.toAbsolutePath()
+                    + " (se guardan las últimas " + BackupManager.MAXIMUM_BACKUPS + ").");
+        } catch (IOException e) {
+            System.out.println("Aviso: no se pudo crear la copia de seguridad: " + e.getMessage());
         }
     }
 

@@ -24,6 +24,9 @@ public class Inventory {
 
     private List<StockMovement> movements;
 
+    //CC-08, UML-04: products that reached their minimum stock in the last operation
+    private final List<Product> lastAlerts = new ArrayList<>();
+
     //directed associations to other control classes (note N8 of the UML Design Specification)
     private final StockMonitor stockMonitor;
     private final ProductCatalog productCatalog;
@@ -38,6 +41,7 @@ public class Inventory {
      * Takes out of the stock the products of a sale.
      */
     public void registerSaleMovements(Sale sale) {
+        lastAlerts.clear();
         //first we check all the products, so the stock is not changed only in part
         for (SaleDetail detail : sale.getDetails()) {
             if (!detail.getProduct().hasStock(detail.getQuantity())) {
@@ -54,6 +58,7 @@ public class Inventory {
      * Adds to the stock the products of a purchase.
      */
     public void registerPurchaseMovements(Purchase purchase) {
+        lastAlerts.clear();
         for (PurchaseDetail detail : purchase.getDetails()) {
             applyMovement(new StockMovement(movements.size() + 1, detail.getProduct(), MovementType.PURCHASE,
                     detail.getQuantity(), null, purchase, purchase.getRegisteredBy(), null));
@@ -64,6 +69,7 @@ public class Inventory {
      * Returns to the stock the products of a voided sale.
      */
     public void restoreSaleStock(Sale sale) {
+        lastAlerts.clear();
         if (!sale.isVoided()) {
             throw new IllegalStateException("Solo se restaura el stock de una venta anulada");
         }
@@ -100,6 +106,7 @@ public class Inventory {
      * The initial stock is loaded with the reason "Inventario inicial" (AS-05, FR-05.4).
      */
     public void adjustStock(Product product, double quantity, String reason, User user) {
+        lastAlerts.clear();
         //sensitive operation: the permission is checked again (NFR-02)
         if (user == null || !user.hasPermission(Role.ADJUST_STOCK)) {
             throw new SecurityException("No tiene permiso para ajustar el stock");
@@ -164,6 +171,17 @@ public class Inventory {
         //N4: Inventory is the only class that calls Product.updateStock()
         movement.getProduct().updateStock(movement.getQuantity());
         movements.add(movement);
-        stockMonitor.checkProduct(movement.getProduct());
+        //CC-08: the result of the check is used: the product is kept as a new alert
+        if (stockMonitor.checkProduct(movement.getProduct()) && !lastAlerts.contains(movement.getProduct())) {
+            lastAlerts.add(movement.getProduct());
+        }
+    }
+
+    /**
+     * UC-17: the products that were left at or below their minimum stock by the last
+     * operation (sale, purchase, void or adjustment), so the menu can warn the user.
+     */
+    public List<Product> getLastAlerts() {
+        return Collections.unmodifiableList(lastAlerts);
     }
 }
