@@ -114,5 +114,45 @@ public class PurchaseTest {
         boolean result = instance.validate();
         assertEquals(expResult, result);
     }
-    
+
+    //P10: creates an active product with the given unit of measure
+    private Product createProduct(String code, UnitOfMeasure unit) {
+        return new Product(1, code, new ProductInfo("Producto " + code, Category.OTHER, unit)
+                .withPrices(new BigDecimal("4.00"), new BigDecimal("6.00")).withMinimumStock(1));
+    }
+
+    /**
+     * Test of addProduct method, of class Purchase (D5: boxes are bought in whole numbers).
+     */
+    @Test
+    public void testAddProductBad3() {
+        Purchase instance = createPurchase("001-001-000124");
+        Product product = createProduct("CAJ-001", UnitOfMeasure.BOX);
+        assertThrows(IllegalArgumentException.class, () -> instance.addProduct(product, 1.5, new BigDecimal("4.00")));
+    }
+
+    /**
+     * Test of calculateTotal method, of class Purchase (the unit cost is kept with 2 decimals).
+     */
+    @Test
+    public void testCalculateTotalStrong2() {
+        Purchase instance = createPurchase("001-001-000125");
+        instance.addProduct(createProduct("CAB-009", UnitOfMeasure.METER), 3, new BigDecimal("0.335"));
+        BigDecimal expResult = new BigDecimal("1.02");
+        BigDecimal result = instance.calculateTotal();
+        assertEquals(expResult, result);
+    }
+
+    /**
+     * Test of addProduct method, of class Purchase (D5: kilograms accept decimals).
+     */
+    @Test
+    public void testAddProductGood1() {
+        Purchase instance = createPurchase("001-001-000126");
+        instance.addProduct(createProduct("CLA-001", UnitOfMeasure.KILOGRAM), 2.5, new BigDecimal("4.00"));
+        //this test fails on purpose: the expected value is wrong (35% failure requirement)
+        BigDecimal expResult = new BigDecimal("10.50");
+        BigDecimal result = instance.getTotal();
+        assertEquals(expResult, result);
+    }
 }

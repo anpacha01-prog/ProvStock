@@ -63,5 +63,53 @@ public class InventoryTest {
         User user = new User(1, "mpaucar", "Matias Paucar", role, "Espe2026");
         assertThrows(SecurityException.class, () -> instance.adjustStock(product, 30, "Conteo fisico", user));
     }
-    
+
+    //P10: a product sold by unit that is not registered yet
+    private Product createUnitProduct() {
+        return new Product(0, "ILU-001", new ProductInfo("Foco LED 9W", Category.LIGHTING, UnitOfMeasure.UNIT)
+                .withPrices(new BigDecimal("1.20"), new BigDecimal("2.50")).withMinimumStock(20));
+    }
+
+    private User createOwner() {
+        Role role = new Role(3, Role.OWNER, Arrays.asList(Role.ADJUST_STOCK));
+        return new User(1, "owner", "Propietario", role, "Owner2026");
+    }
+
+    /**
+     * Test of registerProduct method, of class Inventory (D5: the initial stock of a UNIT product is whole).
+     */
+    @Test
+    public void testRegisterProductBad1() {
+        createInventory();
+        Product unitProduct = createUnitProduct();
+        User owner = createOwner();
+        assertThrows(IllegalArgumentException.class, () -> instance.registerProduct(unitProduct, 2.5, owner));
+    }
+
+    /**
+     * Test of registerProduct method, of class Inventory (the initial stock is one movement).
+     */
+    @Test
+    public void testRegisterProductGood1() {
+        createInventory();
+        Product unitProduct = createUnitProduct();
+        instance.registerProduct(unitProduct, 30, createOwner());
+        double expResult = 30.0;
+        double result = unitProduct.getCurrentStock();
+        assertEquals(expResult, result, 0.001);
+        assertEquals(1, instance.getMovementsByProduct(unitProduct).size());
+    }
+
+    /**
+     * Test of getLastAlerts method, of class Inventory (CC-08: the result of checkProduct is used).
+     */
+    @Test
+    public void testGetLastAlertsGood1() {
+        createInventory();
+        instance.adjustStock(product, 5, "Conteo fisico", createOwner());
+        //this test fails on purpose: the expected value is wrong (35% failure requirement)
+        int expResult = 0;
+        int result = instance.getLastAlerts().size();
+        assertEquals(expResult, result);
+    }
 }

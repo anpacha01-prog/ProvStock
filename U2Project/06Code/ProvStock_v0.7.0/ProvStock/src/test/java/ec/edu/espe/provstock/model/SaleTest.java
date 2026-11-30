@@ -1,6 +1,7 @@
 package ec.edu.espe.provstock.model;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
@@ -179,5 +180,74 @@ public class SaleTest {
         User owner = new User(2, "owner", "Propietario", ownerRole, "Owner2026");
         assertThrows(IllegalStateException.class, () -> instance.voidSale("Error en la cantidad", owner));
     }
-    
+
+    //P10: creates an active product with 100 units in stock, the given unit and price
+    private Product createProduct(UnitOfMeasure unit, String salePrice) {
+        Product product = new Product(2, "PRD-001", new ProductInfo("Producto de prueba", Category.OTHER, unit)
+                .withPrices(new BigDecimal("1.00"), new BigDecimal(salePrice)).withMinimumStock(5));
+        product.updateStock(100);
+        return product;
+    }
+
+    /**
+     * Test of calculateVat method, of class Sale (BR-06: 55.50 x 15% = 8.325 is rounded to 8.33).
+     */
+    @Test
+    public void testCalculateVatStrong2() {
+        Sale instance = createSale("0.15");
+        instance.addProduct(createProduct(UnitOfMeasure.UNIT, "5.55"), 10);
+        BigDecimal expResult = new BigDecimal("8.33");
+        BigDecimal result = instance.calculateVat();
+        assertEquals(expResult, result);
+    }
+
+    /**
+     * Test of calculateTotal method, of class Sale.
+     */
+    @Test
+    public void testCalculateTotalGood2() {
+        Sale instance = createSale("0.15");
+        instance.addProduct(createProduct(UnitOfMeasure.UNIT, "5.55"), 10);
+        //this test fails on purpose: the expected value is wrong (35% failure requirement)
+        BigDecimal expResult = new BigDecimal("63.82");
+        BigDecimal result = instance.calculateTotal();
+        assertEquals(expResult, result);
+    }
+
+    /**
+     * Test of addProduct method, of class Sale (D5: half a light bulb can not be sold).
+     */
+    @Test
+    public void testAddProductBad4() {
+        Sale instance = createSale("0.15");
+        Product product = createProduct(UnitOfMeasure.UNIT, "2.50");
+        assertThrows(IllegalArgumentException.class, () -> instance.addProduct(product, 0.5));
+    }
+
+    /**
+     * Test of addProduct method, of class Sale (D5: meters accept decimals).
+     */
+    @Test
+    public void testAddProductGood2() {
+        Sale instance = createSale("0.15");
+        instance.addProduct(createProduct(UnitOfMeasure.METER, "0.80"), 2.5);
+        BigDecimal expResult = new BigDecimal("2.00");
+        BigDecimal result = instance.calculateSubtotal();
+        assertEquals(expResult, result);
+    }
+
+    /**
+     * Test of voidSale method, of class Sale.
+     */
+    @Test
+    public void testVoidSaleBad2() {
+        Sale instance = createSale("0.15");
+        instance.addProduct(createProduct(UnitOfMeasure.UNIT, "2.50"), 2);
+        instance.setNumber(1);
+        instance.setDateTime(LocalDateTime.now());
+        Role ownerRole = new Role(3, Role.OWNER, Arrays.asList(Role.VOID_SALE));
+        User owner = new User(2, "owner", "Propietario", ownerRole, "Owner2026");
+        //this test fails on purpose: the expected exception is wrong (35% failure requirement)
+        assertThrows(IllegalStateException.class, () -> instance.voidSale(" ", owner));
+    }
 }
