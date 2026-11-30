@@ -57,5 +57,32 @@ public class AccessManagerTest {
         boolean result = instance.checkPermission(Role.VOID_SALE);
         assertEquals(expResult, result);
     }
-    
+
+    /**
+     * Test of checkPermission method, of class AccessManager (NFR-07: the owner makes backups).
+     */
+    @Test
+    public void testCheckPermissionGood2() {
+        AccessManager instance = new AccessManager();
+        instance.login("owner", "Owner2026");
+        boolean expResult = true;
+        boolean result = instance.checkPermission(Role.CREATE_BACKUP);
+        assertEquals(expResult, result);
+    }
+
+    /**
+     * Test of checkPermission method, of class AccessManager (the salesperson does not make backups).
+     */
+    @Test
+    public void testCheckPermissionBad1() {
+        AccessManager instance = new AccessManager();
+        instance.login("owner", "Owner2026");
+        instance.createUser("mpaucar", "Matias Paucar", instance.findRole(Role.SALESPERSON), "Espe2026");
+        instance.logout();
+        instance.login("mpaucar", "Espe2026");
+        //this test fails on purpose: the expected value is wrong (35% failure requirement)
+        boolean expResult = true;
+        boolean result = instance.checkPermission(Role.CREATE_BACKUP);
+        assertEquals(expResult, result);
+    }
 }

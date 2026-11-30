@@ -3,6 +3,7 @@ package ec.edu.espe.provstock.controller;
 import ec.edu.espe.provstock.model.Category;
 import ec.edu.espe.provstock.model.Product;
 import ec.edu.espe.provstock.model.ProductInfo;
+import ec.edu.espe.provstock.model.Role;
 import ec.edu.espe.provstock.model.UnitOfMeasure;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
@@ -93,5 +94,48 @@ public class ProductCatalogTest {
         int result = instance.getActiveProducts().size();
         assertEquals(expResult, result);
     }
-    
+
+    //P10: the owner creates a salesperson and the session changes to that salesperson
+    private static AccessManager salespersonSession() {
+        AccessManager accessManager = ownerSession();
+        accessManager.createUser("mpaucar", "Matias Paucar", accessManager.findRole(Role.SALESPERSON), "Espe2026");
+        accessManager.logout();
+        accessManager.login("mpaucar", "Espe2026");
+        return accessManager;
+    }
+
+    /**
+     * Test of registerProduct method, of class ProductCatalog (D6: the salesperson can not register products).
+     */
+    @Test
+    public void testRegisterProductBad2() {
+        ProductCatalog instance = new ProductCatalog(salespersonSession());
+        Product product = createProduct("CAB-001", "Cable 12 AWG", Category.CABLES);
+        assertThrows(SecurityException.class, () -> instance.registerProduct(product));
+    }
+
+    /**
+     * Test of updateProduct method, of class ProductCatalog.
+     */
+    @Test
+    public void testUpdateProductGood1() {
+        ProductCatalog instance = new ProductCatalog(ownerSession());
+        Product product = createProduct("CAB-001", "Cable 12 AWG", Category.CABLES);
+        instance.registerProduct(product);
+        instance.updateProduct(product, product.getInfo().withPrices(new BigDecimal("0.50"), new BigDecimal("1.00")));
+        BigDecimal expResult = new BigDecimal("1.00");
+        BigDecimal result = product.getSalePrice();
+        assertEquals(expResult, result);
+    }
+
+    /**
+     * Test of registerProduct method, of class ProductCatalog (D6: nobody logged in).
+     */
+    @Test
+    public void testRegisterProductBad3() {
+        ProductCatalog instance = new ProductCatalog(new AccessManager());
+        Product product = createProduct("CAB-001", "Cable 12 AWG", Category.CABLES);
+        //this test fails on purpose: the expected exception is wrong (35% failure requirement)
+        assertThrows(IllegalArgumentException.class, () -> instance.registerProduct(product));
+    }
 }

@@ -207,5 +207,66 @@ public class ProductTest {
         double quantity = -5;
         assertThrows(IllegalArgumentException.class, () -> instance.updateStock(quantity));
     }
-    
+
+    //P10: creates a product with the given unit, cost and price
+    private Product createProduct(UnitOfMeasure unit, String cost, String price) {
+        return new Product(1, "PRD-001", new ProductInfo("Producto de prueba", Category.OTHER, unit)
+                .withPrices(new BigDecimal(cost), new BigDecimal(price)).withMinimumStock(5));
+    }
+
+    /**
+     * Test of getProfitMargin method, of class Product (RF03: (0.80 - 0.50) / 0.80 = 37.50%).
+     */
+    @Test
+    public void testGetProfitMarginGood1() {
+        Product instance = createProduct(UnitOfMeasure.METER, "0.50", "0.80");
+        BigDecimal expResult = new BigDecimal("37.50");
+        BigDecimal result = instance.getProfitMargin();
+        assertEquals(expResult, result);
+    }
+
+    /**
+     * Test of getProfitMargin method, of class Product (a product without cost has a margin of 100%).
+     */
+    @Test
+    public void testGetProfitMarginStrong1() {
+        Product instance = createProduct(UnitOfMeasure.UNIT, "0.00", "1.00");
+        //this test fails on purpose: the expected value is wrong (35% failure requirement)
+        BigDecimal expResult = new BigDecimal("0.00");
+        BigDecimal result = instance.getProfitMargin();
+        assertEquals(expResult, result);
+    }
+
+    /**
+     * Test of checkQuantity method, of class Product (D5: UNIT only accepts whole numbers).
+     */
+    @Test
+    public void testCheckQuantityBad1() {
+        Product instance = createProduct(UnitOfMeasure.UNIT, "1.20", "2.50");
+        assertThrows(IllegalArgumentException.class, () -> instance.checkQuantity(1.5));
+    }
+
+    /**
+     * Test of isValidQuantity method, of class Product (D5: KILOGRAM accepts decimals).
+     */
+    @Test
+    public void testIsValidQuantityGood1() {
+        Product instance = createProduct(UnitOfMeasure.KILOGRAM, "3.00", "4.50");
+        boolean expResult = true;
+        boolean result = instance.isValidQuantity(0.25);
+        assertEquals(expResult, result);
+    }
+
+    /**
+     * Test of update method, of class Product (a stock with decimals can not change to UNIT).
+     */
+    @Test
+    public void testUpdateBad2() {
+        Product instance = createProduct(UnitOfMeasure.METER, "0.50", "0.80");
+        instance.updateStock(2.5);
+        ProductInfo newData = new ProductInfo("Producto de prueba", Category.OTHER, UnitOfMeasure.UNIT)
+                .withPrices(new BigDecimal("0.50"), new BigDecimal("0.80")).withMinimumStock(5);
+        //this test fails on purpose: the expected exception is wrong (35% failure requirement)
+        assertThrows(IllegalStateException.class, () -> instance.update(newData));
+    }
 }

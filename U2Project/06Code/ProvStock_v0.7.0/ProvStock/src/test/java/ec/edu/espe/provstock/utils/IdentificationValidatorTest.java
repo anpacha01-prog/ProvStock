@@ -270,5 +270,33 @@ public class IdentificationValidatorTest {
         boolean result = IdentificationValidator.isValidPhone(value);
         assertEquals(expResult, result);
     }
-    
+
+    /**
+     * Test of findContactError method, of class IdentificationValidator (CC-01).
+     */
+    @Test
+    public void testFindContactErrorGood1() {
+        String expResult = "";
+        String result = IdentificationValidator.findContactError("Carlos Parra", "0991234567", "carlos@espe.edu.ec");
+        assertEquals(expResult, result);
+    }
+
+    /**
+     * Test of findContactError method, of class IdentificationValidator (the name is required).
+     */
+    @Test
+    public void testFindContactErrorBad1() {
+        String expResult = "El nombre es obligatorio";
+        String result = IdentificationValidator.findContactError(" ", "", "");
+        assertEquals(expResult, result);
+    }
+
+    /**
+     * Test of checkContactData method, of class IdentificationValidator.
+     */
+    @Test
+    public void testCheckContactDataBad1() {
+        assertThrows(IllegalArgumentException.class,
+                () -> IdentificationValidator.checkContactData("Carlos Parra", "", "carlos@"));
+    }
 }
