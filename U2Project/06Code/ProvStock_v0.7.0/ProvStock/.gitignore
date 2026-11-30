@@ -19,3 +19,6 @@ nb-configuration.xml
 # Operating system files
 .DS_Store
 Thumbs.db
+
+# Backups created when the program starts (NFR-07)
+backups/
