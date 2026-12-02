@@ -1,0 +1,404 @@
+package ec.edu.espe.provstock.view;
+
+import ec.edu.espe.provstock.model.Labeled;
+import ec.edu.espe.provstock.utils.Formats;
+import ec.edu.espe.provstock.utils.Money;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
+import java.io.UncheckedIOException;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
+import java.util.NoSuchElementException;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.ListSelectionModel;
+import javax.swing.UIManager;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.DefaultTableModel;
+
+/**
+ * Common parts of the graphical interface: colors, fonts, the title bar of each window,
+ * forms with labels, tables, messages and the conversion of the text typed by the user.
+ *
+ * @author Pachacama Andres, Parra Carlos, Paucar Matias, ByteWorks, @ESPE
+ */
+public final class SwingSupport {
+
+    public static final String VERSION = "0.8.0";
+    public static final Color PRIMARY = new Color(31, 58, 95);
+    public static final Color PRIMARY_LIGHT = new Color(52, 92, 140);
+    public static final Color ACCENT = new Color(242, 169, 0);
+    public static final Color BACKGROUND = new Color(244, 246, 249);
+    public static final Color DANGER = new Color(192, 57, 43);
+    public static final Color SUCCESS = new Color(39, 130, 80);
+    public static final Color LOW_STOCK_ROW = new Color(255, 225, 225);
+    public static final Font TITLE_FONT = new Font("SansSerif", Font.BOLD, 20);
+    public static final Font SUBTITLE_FONT = new Font("SansSerif", Font.PLAIN, 13);
+    public static final Font LABEL_FONT = new Font("SansSerif", Font.BOLD, 12);
+    public static final Font MONOSPACED_FONT = new Font(Font.MONOSPACED, Font.PLAIN, 12);
+
+    //UI-07: the dates are written as dd/mm/aaaa
+    private static final DateTimeFormatter DATE_INPUT = DateTimeFormatter.ofPattern("dd/MM/uuuu")
+            .withResolverStyle(ResolverStyle.STRICT);
+
+    private SwingSupport() {
+    }
+
+    /**
+     * Nimbus look and feel, the same used in class (ContactsBook).
+     */
+    public static void setLookAndFeel() {
+        try {
+            for (UIManager.LookAndFeelInfo info : UIManager.getInstalledLookAndFeels()) {
+                if ("Nimbus".equals(info.getName())) {
+                    UIManager.setLookAndFeel(info.getClassName());
+                    break;
+                }
+            }
+        } catch (ReflectiveOperationException | javax.swing.UnsupportedLookAndFeelException e) {
+            //the default look and feel is used
+        }
+        UIManager.put("nimbusBase", PRIMARY);
+        UIManager.put("nimbusFocus", ACCENT);
+        UIManager.put("control", BACKGROUND);
+    }
+
+    // =====================================================================
+    // Panels
+    // =====================================================================
+    /**
+     * Blue bar with the title of the window and a short description.
+     */
+    public static JPanel createHeader(String title, String subtitle) {
+        JPanel header = new JPanel(new BorderLayout());
+        header.setBackground(PRIMARY);
+        header.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 4, 0, ACCENT),
+                BorderFactory.createEmptyBorder(12, 18, 10, 18)));
+        JLabel lblTitle = new JLabel(title);
+        lblTitle.setFont(TITLE_FONT);
+        lblTitle.setForeground(Color.WHITE);
+        header.add(lblTitle, BorderLayout.NORTH);
+        if (subtitle != null) {
+            JLabel lblSubtitle = new JLabel(subtitle);
+            lblSubtitle.setFont(SUBTITLE_FONT);
+            lblSubtitle.setForeground(new Color(210, 222, 238));
+            header.add(lblSubtitle, BorderLayout.SOUTH);
+        }
+        return header;
+    }
+
+    /**
+     * Panel with a titled border, used to group the fields of a form.
+     */
+    public static JPanel createSection(String title) {
+        JPanel panel = new JPanel(new GridBagLayout());
+        panel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createTitledBorder(BorderFactory.createLineBorder(PRIMARY_LIGHT), title),
+                BorderFactory.createEmptyBorder(4, 8, 8, 8)));
+        return panel;
+    }
+
+    /**
+     * Adds a row "label: field" to a panel that uses GridBagLayout.
+     */
+    public static void addRow(JPanel panel, int row, String label, JComponent field) {
+        GridBagConstraints labelConstraints = new GridBagConstraints();
+        labelConstraints.gridx = 0;
+        labelConstraints.gridy = row;
+        labelConstraints.anchor = GridBagConstraints.LINE_START;
+        labelConstraints.insets = new Insets(4, 2, 4, 10);
+        JLabel lbl = new JLabel(label);
+        lbl.setFont(LABEL_FONT);
+        lbl.setForeground(PRIMARY);
+        panel.add(lbl, labelConstraints);
+
+        GridBagConstraints fieldConstraints = new GridBagConstraints();
+        fieldConstraints.gridx = 1;
+        fieldConstraints.gridy = row;
+        fieldConstraints.weightx = 1;
+        fieldConstraints.fill = GridBagConstraints.HORIZONTAL;
+        fieldConstraints.insets = new Insets(4, 2, 4, 2);
+        panel.add(field, fieldConstraints);
+    }
+
+    /**
+     * Empty space at the end of a form, so the fields stay at the top.
+     */
+    public static void addFiller(JPanel panel, int row) {
+        GridBagConstraints constraints = new GridBagConstraints();
+        constraints.gridx = 0;
+        constraints.gridy = row;
+        constraints.weighty = 1;
+        panel.add(new JLabel(), constraints);
+    }
+
+    public static JPanel createButtonBar(JButton... buttons) {
+        JPanel bar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 6));
+        for (JButton button : buttons) {
+            bar.add(button);
+        }
+        return bar;
+    }
+
+    public static JButton createButton(String text) {
+        JButton button = new JButton(text);
+        button.setFocusPainted(false);
+        return button;
+    }
+
+    /**
+     * Main button of a window (Guardar, Ingresar, Confirmar...).
+     */
+    public static JButton createPrimaryButton(String text) {
+        JButton button = createButton(text);
+        button.setBackground(PRIMARY_LIGHT);
+        button.setForeground(Color.WHITE);
+        button.setFont(button.getFont().deriveFont(Font.BOLD));
+        return button;
+    }
+
+    public static JButton createDangerButton(String text) {
+        JButton button = createButton(text);
+        button.setBackground(DANGER);
+        button.setForeground(Color.WHITE);
+        return button;
+    }
+
+    // =====================================================================
+    // Tables
+    // =====================================================================
+    /**
+     * Model of a table that the user can only read (the data is changed with the form).
+     */
+    public static DefaultTableModel createTableModel(String... columns) {
+        return new DefaultTableModel(columns, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+    }
+
+    public static JTable createTable(DefaultTableModel model) {
+        JTable table = new JTable(model);
+        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        table.setRowHeight(24);
+        table.setAutoCreateRowSorter(true);
+        table.getTableHeader().setReorderingAllowed(false);
+        table.getTableHeader().setFont(LABEL_FONT);
+        return table;
+    }
+
+    public static JScrollPane scroll(Component component, int width, int height) {
+        JScrollPane scrollPane = new JScrollPane(component);
+        scrollPane.setPreferredSize(new Dimension(width, height));
+        return scrollPane;
+    }
+
+    /**
+     * Aligns the numbers of a column to the right.
+     */
+    public static void alignRight(JTable table, int... columns) {
+        DefaultTableCellRenderer renderer = new DefaultTableCellRenderer();
+        renderer.setHorizontalAlignment(JLabel.RIGHT);
+        for (int column : columns) {
+            table.getColumnModel().getColumn(column).setCellRenderer(renderer);
+        }
+    }
+
+    public static void setColumnWidths(JTable table, int... widths) {
+        for (int i = 0; i < widths.length && i < table.getColumnCount(); i++) {
+            table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
+        }
+    }
+
+    /**
+     * The row of the model that the user selected (the table can be sorted), or -1.
+     */
+    public static int selectedModelRow(JTable table) {
+        int row = table.getSelectedRow();
+        return row < 0 ? -1 : table.convertRowIndexToModel(row);
+    }
+
+    // =====================================================================
+    // Messages and actions
+    // =====================================================================
+    public static void showInfo(Component parent, String message) {
+        JOptionPane.showMessageDialog(parent, message, "ProvStock", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    public static void showError(Component parent, String message) {
+        JOptionPane.showMessageDialog(parent, message, "ProvStock - Error", JOptionPane.ERROR_MESSAGE);
+    }
+
+    public static boolean confirm(Component parent, String message) {
+        return JOptionPane.showConfirmDialog(parent, message, "ProvStock - Confirmar",
+                JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE) == JOptionPane.YES_OPTION;
+    }
+
+    /**
+     * Runs an action of the user. The errors that the program expects (invalid data, no permission,
+     * a record that does not exist) are shown in a message, the same as ConsoleHelper.runSafely().
+     *
+     * @return true if the action finished without errors
+     */
+    public static boolean runSafely(Component parent, Runnable action) {
+        try {
+            action.run();
+            return true;
+        } catch (IllegalArgumentException | IllegalStateException | SecurityException
+                | NoSuchElementException e) {
+            showError(parent, e.getMessage());
+        } catch (UncheckedIOException e) {
+            showError(parent, "Error de archivos: " + e.getMessage());
+        } catch (RuntimeException e) {
+            showError(parent, "Error inesperado (" + e.getClass().getSimpleName() + "): " + e.getMessage());
+        }
+        return false;
+    }
+
+    /**
+     * Runs the action and saves the JSON files (the same as ConsoleHelper.runAndSave()).
+     */
+    public static boolean runAndSave(Component parent, AppContext context, Runnable action) {
+        boolean done = runSafely(parent, action);
+        saveData(parent, context);
+        return done;
+    }
+
+    public static void saveData(Component parent, AppContext context) {
+        try {
+            context.getFileManager().saveAll();
+        } catch (RuntimeException e) {
+            showError(parent, "Error al guardar: " + e.getMessage());
+        }
+    }
+
+    // =====================================================================
+    // Conversion of the text typed by the user
+    // =====================================================================
+    public static String required(String text, String field) {
+        String value = text == null ? "" : text.trim();
+        if (value.isEmpty()) {
+            throw new IllegalArgumentException("El campo \"" + field + "\" es obligatorio.");
+        }
+        return value;
+    }
+
+    public static String optional(String text) {
+        return text == null ? "" : text.trim();
+    }
+
+    public static double toDouble(String text, String field) {
+        try {
+            return Double.parseDouble(required(text, field).replace(',', '.'));
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("\"" + field + "\" debe ser un número (por ejemplo 12.50).");
+        }
+    }
+
+    public static double toNonNegative(String text, String field) {
+        double value = toDouble(text, field);
+        if (value < 0) {
+            throw new IllegalArgumentException("\"" + field + "\" no puede ser negativo.");
+        }
+        return value;
+    }
+
+    public static BigDecimal toMoney(String text, String field, boolean zeroAllowed) {
+        BigDecimal value;
+        try {
+            value = Money.parse(required(text, field));
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("\"" + field + "\" debe ser un valor válido (por ejemplo 12.50).");
+        }
+        if (value.signum() < 0 || (!zeroAllowed && value.signum() == 0)) {
+            throw new IllegalArgumentException("\"" + field + "\" debe ser " + (zeroAllowed ? "0 o mayor." : "mayor que 0."));
+        }
+        return value;
+    }
+
+    /**
+     * @return the date, or null if the text is empty (no filter)
+     */
+    public static LocalDate toOptionalDate(String text, String field) {
+        String value = optional(text);
+        if (value.isEmpty()) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(value, DATE_INPUT);
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("\"" + field + "\": use el formato dd/mm/aaaa, por ejemplo "
+                    + Formats.date(LocalDate.now()) + ".");
+        }
+    }
+
+    public static LocalDate toDate(String text, String field) {
+        LocalDate date = toOptionalDate(text, field);
+        if (date == null) {
+            throw new IllegalArgumentException("El campo \"" + field + "\" es obligatorio.");
+        }
+        return date;
+    }
+
+    public static String money(BigDecimal amount) {
+        return amount == null ? "" : String.format("$ %,.2f", amount);
+    }
+
+    public static String number(double value) {
+        return value == Math.rint(value) ? String.format("%.0f", value) : String.format("%.2f", value);
+    }
+
+    /**
+     * Text shown in the combo boxes for the enums of the model (Categoría, Unidad, Forma de pago).
+     */
+    public static String label(Object value) {
+        return value instanceof Labeled labeled ? labeled.getLabel() : String.valueOf(value);
+    }
+
+    /**
+     * Combo box that shows the label in Spanish of each value (NFR-03), for example "Iluminación".
+     * A null value is shown with the text of emptyText (for example "Todas").
+     */
+    public static <T> javax.swing.JComboBox<T> createCombo(T[] values, String emptyText) {
+        javax.swing.JComboBox<T> combo = new javax.swing.JComboBox<>();
+        if (emptyText != null) {
+            combo.addItem(null);
+        }
+        for (T value : values) {
+            combo.addItem(value);
+        }
+        combo.setRenderer(new javax.swing.DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(javax.swing.JList<?> list, Object value, int index,
+                    boolean isSelected, boolean cellHasFocus) {
+                String text = value == null ? (emptyText == null ? "" : emptyText) : label(value);
+                return super.getListCellRendererComponent(list, text, index, isSelected, cellHasFocus);
+            }
+        });
+        return combo;
+    }
+
+    @SuppressWarnings("unchecked")
+    public static <T> T selected(javax.swing.JComboBox<T> combo) {
+        return (T) combo.getSelectedItem();
+    }
+}
