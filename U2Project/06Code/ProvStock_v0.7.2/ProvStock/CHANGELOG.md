@@ -4,6 +4,26 @@ All notable changes to ProvStock are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows [Semantic Versioning](https://semver.org/). The internal version numbers used in the project documents (ProvStock 1.2, 1.3, and 1.4) are shown next to the matching versions.
 
+## 0.7.2 – 2026-12-02 (connection to MongoDB Atlas)
+
+Authors: Andrés Pachacama, Carlos Parra, Matias Paucar
+
+### Added
+
+- The program connects directly to the **MongoDB Atlas** database `provstock` (Java Sync Driver 5.14.0): one collection per class of the model, with the same names as the JSON files (user, role, customer, product, supplier, sale, saleDetail, purchase, purchaseDetail, stockMovement, settings).
+- `persistence/DataStore`: interface of the places where the data is saved, with two implementations: `MongoDbStore` (the database) and `JsonFileStore` (the JSON files of the folder `data`).
+- `persistence/MongoDbStore`: connects with the connection string, checks it with `ping`, reads each collection, and only writes the documents that changed (upsert by `id`, or by `number` for sales and purchases).
+- `persistence/ProductRepository`: CRUD of Product directly on the collection `product`: Create = `insertOne`, Read all / Find = `find` with filters (code, name, description or brand without caring about capital letters, category, active), Update = `updateOne` with `$set`, Delete = `updateOne` with `active = false` (logical delete).
+- `persistence/DatabaseConfig`: reads `config.properties` (connection string and database name). The file has the password, so it is in `.gitignore`; `config.example.properties` shows how to fill it.
+- The splash screen shows "Conectando a MongoDB Atlas..."; if there is no connection, the user can continue with the JSON files.
+
+### Changed
+
+- `FileManager` reads and writes through a `DataStore`: with the database connected, it reads from MongoDB and every save writes the JSON files first (backup) and then the database.
+- `FrmProducts` uses `ProductRepository` for the CRUD when the database is connected.
+- `ProvStockApp` (console) also connects to the database.
+- The main window and "Acerca de" show where the data is.
+
 ## 0.7.1 – 2026-12-02 (graphical interface: splash, login and CRUD of products)
 
 Authors: Andrés Pachacama, Carlos Parra, Matias Paucar

@@ -7,6 +7,7 @@ import ec.edu.espe.provstock.model.Product;
 import ec.edu.espe.provstock.model.ProductInfo;
 import ec.edu.espe.provstock.model.Role;
 import ec.edu.espe.provstock.model.UnitOfMeasure;
+import ec.edu.espe.provstock.persistence.ProductRepository;
 import java.awt.Color;
 import java.awt.Component;
 import java.math.BigDecimal;
@@ -22,8 +23,10 @@ import javax.swing.table.DefaultTableModel;
 /**
  * UC-06 Search products and UC-07 Manage products: CRUD of Product (JFrame Form).
  * Create (Guardar nuevo), Read all (table and Mostrar todos), Find (Buscar), Update (Actualizar),
- * Delete (Desactivar: the product stays in product.json with active = false, so the
- * old sales still find it).
+ * Delete (Desactivar: the product stays with active = false, so the old sales still find it).
+ * With the database connected, every operation is done on the MongoDB collection "product"
+ * with ProductRepository (insertOne, find, updateOne); without connection, only in memory and
+ * in the JSON files.
  *
  * @author Pachacama Andres, Parra Carlos, Paucar Matias, ByteWorks, @ESPE
  */
@@ -35,6 +38,8 @@ public class FrmProducts extends javax.swing.JFrame {
     private final ProductCatalog productCatalog;
     private final AccessManager accessManager;
     private final boolean canManage;
+    //null if there is no connection to MongoDB Atlas
+    private final ProductRepository productRepository;
     private final List<Product> shownProducts = new ArrayList<>();
     private Product selectedProduct;
 
@@ -46,9 +51,10 @@ public class FrmProducts extends javax.swing.JFrame {
         this.productCatalog = context.getProductCatalog();
         this.accessManager = context.getAccessManager();
         this.canManage = accessManager.checkPermission(Role.MANAGE_PRODUCTS);
+        this.productRepository = context.getProductRepository();
         initComponents();
         prepareComponents();
-        loadTable(productCatalog.getActiveProducts());
+        loadTable(findProducts("", null, false));
         clearForm();
     }
 
@@ -102,23 +108,39 @@ public class FrmProducts extends javax.swing.JFrame {
     // Read all / Find
     // =====================================================================
     private void searchProducts() {
-        List<Product> found = productCatalog.search(txtSearch.getText().trim(),
-                SwingSupport.selected(cmbSearchCategory));
-        if (chkInactive.isSelected()) {
-            found = filter(productCatalog.getAllProducts());
-        }
-        loadTable(found);
-        if (found.isEmpty()) {
-            SwingSupport.showInfo(this, "No se encontraron productos.");
-        }
+        SwingSupport.runSafely(this, () -> {
+            List<Product> found = findProducts(txtSearch.getText().trim(), SwingSupport.selected(cmbSearchCategory),
+                    chkInactive.isSelected());
+            loadTable(found);
+            if (found.isEmpty()) {
+                SwingSupport.showInfo(this, "No se encontraron productos.");
+            }
+        });
     }
 
     /**
-     * With "Incluir inactivos" the search also looks at the deactivated products.
+     * Read all / Find. With the database, the search is a query (find) on the collection
+     * "product"; the stock of each product found comes from its stock movements.
      */
-    private List<Product> filter(List<Product> products) {
-        String text = txtSearch.getText().trim().toLowerCase();
-        Category category = SwingSupport.selected(cmbSearchCategory);
+    private List<Product> findProducts(String text, Category category, boolean includeInactive) {
+        if (productRepository == null) {
+            return includeInactive ? filter(productCatalog.getAllProducts(), text, category)
+                    : productCatalog.search(text, category);
+        }
+        List<Product> found = new ArrayList<>();
+        for (String code : productRepository.findCodes(text, category, includeInactive)) {
+            if (productCatalog.isRegistered(code)) {
+                found.add(productCatalog.findByCode(code));
+            }
+        }
+        return found;
+    }
+
+    /**
+     * Without the database, "Incluir inactivos" also looks at the deactivated products in memory.
+     */
+    private List<Product> filter(List<Product> products, String searchText, Category category) {
+        String text = searchText.toLowerCase();
         List<Product> found = new ArrayList<>();
         for (Product product : products) {
             boolean matchesText = text.isEmpty() || product.getCode().toLowerCase().contains(text)
@@ -134,7 +156,7 @@ public class FrmProducts extends javax.swing.JFrame {
     private void showAllProducts() {
         txtSearch.setText("");
         cmbSearchCategory.setSelectedIndex(0);
-        loadTable(chkInactive.isSelected() ? productCatalog.getAllProducts() : productCatalog.getActiveProducts());
+        SwingSupport.runSafely(this, () -> loadTable(findProducts("", null, chkInactive.isSelected())));
     }
 
     private void loadTable(List<Product> products) {
@@ -220,6 +242,9 @@ public class FrmProducts extends javax.swing.JFrame {
             }
             //AS-05, FR-05.4: Inventory registers the product and loads the initial stock with an adjustment
             context.getInventory().registerProduct(product, initialStock, accessManager.getCurrentUser());
+            if (productRepository != null) {
+                productRepository.insert(product);
+            }
             created[0] = product;
         });
         if (done) {
@@ -252,8 +277,12 @@ public class FrmProducts extends javax.swing.JFrame {
             return;
         }
         Product product = selectedProduct;
-        boolean done = SwingSupport.runAndSave(this, context,
-                () -> productCatalog.updateProduct(product, readProductInfo()));
+        boolean done = SwingSupport.runAndSave(this, context, () -> {
+            productCatalog.updateProduct(product, readProductInfo());
+            if (productRepository != null) {
+                productRepository.update(product);
+            }
+        });
         if (done) {
             SwingSupport.showInfo(this, "Producto actualizado. Margen de ganancia: " + product.getProfitMargin()
                     + " %.\n(El stock solo cambia con ventas, compras o ajustes.)");
@@ -275,7 +304,13 @@ public class FrmProducts extends javax.swing.JFrame {
                 + "?\nYa no se podrá vender, pero las ventas anteriores lo conservan.")) {
             return;
         }
-        if (SwingSupport.runAndSave(this, context, () -> productCatalog.deactivateProduct(product))) {
+        boolean done = SwingSupport.runAndSave(this, context, () -> {
+            productCatalog.deactivateProduct(product);
+            if (productRepository != null) {
+                productRepository.deactivate(product);
+            }
+        });
+        if (done) {
             SwingSupport.showInfo(this, "Producto desactivado.");
             showAllProducts();
             clearForm();

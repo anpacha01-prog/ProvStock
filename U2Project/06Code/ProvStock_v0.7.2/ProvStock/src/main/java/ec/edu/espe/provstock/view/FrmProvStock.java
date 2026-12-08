@@ -39,7 +39,9 @@ public class FrmProvStock extends javax.swing.JFrame {
         User user = accessManager.getCurrentUser();
         lblUser.setText("Usuario: " + user.getFullName() + "  ·  Rol: " + user.getRole().getLabel());
         lblWelcome.setText("Bienvenido/a, " + user.getFullName());
-        lblFooter.setText("ProvStock v" + SwingSupport.VERSION + "  ·  ByteWorks, ESPE  ·  Datos en la carpeta \"data\" (JSON)");
+        lblFooter.setText("ProvStock v" + SwingSupport.VERSION + "  ·  ByteWorks, ESPE  ·  Datos: "
+                + context.getFileManager().getStorageName()
+                + (context.isDatabaseConnected() ? "  ·  Respaldo JSON en la carpeta \"data\"" : ""));
         boolean canManage = accessManager.checkPermission(Role.MANAGE_PRODUCTS);
         boolean canView = canManage || accessManager.checkPermission(Role.VIEW_PRODUCTS);
         String text = canManage ? "Gestionar productos" : "Buscar productos";
@@ -169,7 +171,7 @@ public class FrmProvStock extends javax.swing.JFrame {
 
         lblFooter.setFont(new java.awt.Font("Segoe UI", 0, 11)); // NOI18N
         lblFooter.setForeground(new java.awt.Color(128, 128, 128));
-        lblFooter.setText("ProvStock v0.7.1  ·  ByteWorks, ESPE  ·  Datos en la carpeta \"data\" (JSON)");
+        lblFooter.setText("ProvStock v0.7.2  ·  ByteWorks, ESPE  ·  Datos: MongoDB Atlas");
 
         mnuProvStock.setText("ProvStock");
 
@@ -280,7 +282,7 @@ public class FrmProvStock extends javax.swing.JFrame {
                 + "Sistema de ventas e inventario de Prov&amp;Tec Materiales Eléctricos.<br><br>"
                 + "<b>ByteWorks</b> - Universidad de las Fuerzas Armadas ESPE<br>"
                 + "Pachacama Andres · Parra Carlos · Paucar Matias<br><br>"
-                + "Datos: archivos JSON (carpeta data)<br>"
+                + "Datos: " + context.getFileManager().getStorageName() + "<br>"
                 + "Contraseñas: hash SHA-256 con salt</html>", new LogoIcon(56), SwingConstants.LEFT);
         lblAbout.setIconTextGap(16);
         JOptionPane.showMessageDialog(this, lblAbout, "Acerca de ProvStock", JOptionPane.PLAIN_MESSAGE);

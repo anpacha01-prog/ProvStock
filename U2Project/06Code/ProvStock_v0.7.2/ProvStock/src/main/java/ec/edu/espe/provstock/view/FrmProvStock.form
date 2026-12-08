@@ -251,7 +251,7 @@
         <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
           <Color blue="80" green="80" red="80" type="rgb"/>
         </Property>
-        <Property name="text" type="java.lang.String" value='ProvStock v0.7.1  ·  ByteWorks, ESPE  ·  Datos en la carpeta "data" (JSON)'/>
+        <Property name="text" type="java.lang.String" value="ProvStock v0.7.2  ·  ByteWorks, ESPE  ·  Datos: MongoDB Atlas"/>
       </Properties>
     </Component>
   </SubComponents>

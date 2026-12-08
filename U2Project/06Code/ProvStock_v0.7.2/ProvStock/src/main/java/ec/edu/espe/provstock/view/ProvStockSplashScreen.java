@@ -7,16 +7,18 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.io.IOException;
+import java.lang.reflect.InvocationTargetException;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.function.IntConsumer;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 
 /**
- * Splash screen of ProvStock (JFrame Form). While it is shown, the data of the JSON files is
- * loaded in the background (on the first run the sample data is created). When the load
- * finishes, the button CONTINUAR opens the login window.
+ * Splash screen of ProvStock (JFrame Form). While it is shown, the program connects to the
+ * MongoDB Atlas database and loads the data in the background (on the first run the sample
+ * data is created). When the load finishes, the button CONTINUAR opens the login window.
  *
  * @author Pachacama Andres, Parra Carlos, Paucar Matias, ByteWorks, @ESPE
  */
@@ -67,9 +69,10 @@ public class ProvStockSplashScreen extends javax.swing.JFrame {
                     getRootPane().setDefaultButton(btnContinue);
                 } catch (InterruptedException | ExecutionException e) {
                     Throwable cause = e.getCause() == null ? e : e.getCause();
-                    SwingSupport.showError(ProvStockSplashScreen.this, "Error al leer los datos: "
-                            + cause.getMessage() + "\n\nRevise los archivos de la carpeta \"" + FileManager.DATA_FOLDER
-                            + "\" o copie los de la última copia de la carpeta \"" + BackupManager.BACKUP_FOLDER + "\".");
+                    SwingSupport.showError(ProvStockSplashScreen.this, "No se pudo iniciar ProvStock: "
+                            + cause.getMessage() + "\n\nSi el error es de los archivos, revise la carpeta \""
+                            + FileManager.DATA_FOLDER + "\" o copie los de la última copia de la carpeta \""
+                            + BackupManager.BACKUP_FOLDER + "\".");
                     System.exit(1);
                 }
             }
@@ -77,6 +80,9 @@ public class ProvStockSplashScreen extends javax.swing.JFrame {
     }
 
     private String statusText(int value) {
+        if (value <= 12) {
+            return "Conectando a MongoDB Atlas...";
+        }
         if (value < 35) {
             return "Leyendo usuarios y roles...";
         }
@@ -87,29 +93,64 @@ public class ProvStockSplashScreen extends javax.swing.JFrame {
     }
 
     /**
-     * The same steps as ProvStockApp.loadData(): sample data on the first run, or the JSON files
-     * and an automatic backup (NFR-07).
+     * The same steps as ProvStockApp.loadData(): connection to MongoDB Atlas, sample data on the
+     * first run (or the saved data), the JSON backup and an automatic backup (NFR-07).
      */
     private String loadData(IntConsumer progress) throws InterruptedException {
-        animate(progress, 0, 40);
+        animate(progress, 0, 12);
+        String connection = connectToDatabase();
+        animate(progress, 12, 40);
         FileManager fileManager = context.getFileManager();
         if (!fileManager.hasSavedData()) {
             new SampleData(context).load();
             fileManager.saveAll();
             animate(progress, 40, 100);
-            return "Primera ejecución: se crearon los datos de prueba (usuario owner / Owner2026).";
+            return connection + " Primera ejecución: datos de prueba creados.";
         }
         fileManager.loadAll();
         animate(progress, 40, 85);
-        String message = "Datos cargados desde la carpeta \"" + FileManager.DATA_FOLDER + "\".";
+        if (context.isDatabaseConnected()) {
+            //the JSON files get the same data as the database (backup)
+            fileManager.saveAll();
+        }
+        String message = connection + " Datos cargados.";
         try {
             context.getBackupManager().createBackup();
-            message += " Copia de seguridad creada.";
         } catch (IOException e) {
             message += " (No se pudo crear la copia de seguridad.)";
         }
         animate(progress, 85, 100);
         return message;
+    }
+
+    /**
+     * Connects to MongoDB Atlas. If it fails (no internet, password, IP not allowed in Atlas),
+     * the user decides whether to continue only with the JSON files.
+     */
+    private String connectToDatabase() throws InterruptedException {
+        try {
+            return context.connectToDatabase();
+        } catch (IOException e) {
+            if (!askOnScreen("<html><body style='width: 430px'>No se pudo usar la base de datos: " + e.getMessage()
+                    + "<br><br><b>¿Continuar con el respaldo en archivos JSON (carpeta \"" + FileManager.DATA_FOLDER
+                    + "\")?</b></body></html>")) {
+                throw new IllegalStateException("sin conexión a MongoDB Atlas.");
+            }
+            return "Sin base de datos: se usan los archivos JSON.";
+        }
+    }
+
+    /**
+     * The question is shown in the thread of Swing; the SwingWorker waits for the answer.
+     */
+    private boolean askOnScreen(String question) throws InterruptedException {
+        boolean[] answer = new boolean[1];
+        try {
+            SwingUtilities.invokeAndWait(() -> answer[0] = SwingSupport.confirm(this, question));
+        } catch (InvocationTargetException e) {
+            return false;
+        }
+        return answer[0];
     }
 
     private void animate(IntConsumer progress, int from, int to) throws InterruptedException {
@@ -171,7 +212,7 @@ public class ProvStockSplashScreen extends javax.swing.JFrame {
 
         lblVersion.setFont(new java.awt.Font("Segoe UI", 0, 11)); // NOI18N
         lblVersion.setForeground(new java.awt.Color(180, 195, 215));
-        lblVersion.setText("(C) 2026  ·  ESPE  ·  v0.7.1");
+        lblVersion.setText("(C) 2026  ·  ESPE  ·  v0.7.2");
 
         btnContinue.setBackground(new java.awt.Color(242, 169, 0));
         btnContinue.setFont(new java.awt.Font("Segoe UI", 1, 13)); // NOI18N

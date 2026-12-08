@@ -9,11 +9,16 @@ import ec.edu.espe.provstock.controller.ReportGenerator;
 import ec.edu.espe.provstock.controller.SalesManager;
 import ec.edu.espe.provstock.controller.StockMonitor;
 import ec.edu.espe.provstock.persistence.BackupManager;
+import ec.edu.espe.provstock.persistence.DatabaseConfig;
 import ec.edu.espe.provstock.persistence.FileManager;
+import ec.edu.espe.provstock.persistence.MongoDbStore;
+import ec.edu.espe.provstock.persistence.ProductRepository;
+import java.io.IOException;
 
 /**
  * Creates the control classes once and gives them to the menus, so each menu
- * receives one object instead of a long list of parameters.
+ * receives one object instead of a long list of parameters. It also connects the program
+ * to the MongoDB Atlas database (connectToDatabase()).
  *
  * @author Pachacama Andres, Parra Carlos, Paucar Matias, ByteWorks, @ESPE
  */
@@ -32,6 +37,36 @@ public class AppContext {
     private final ReportGenerator reportGenerator = new ReportGenerator(salesManager, purchasingManager,
             productCatalog, accessManager);
     private final BackupManager backupManager = new BackupManager();
+    //null while the program works only with the JSON files
+    private ProductRepository productRepository;
+
+    /**
+     * Connects to MongoDB Atlas with the data of config.properties. From then on the data is
+     * read from the database and the JSON files are its backup. The connection is closed when
+     * the program ends.
+     *
+     * @return the message for the user
+     * @throws IOException if config.properties is missing or the database can not be reached
+     */
+    public String connectToDatabase() throws IOException {
+        DatabaseConfig config = DatabaseConfig.load();
+        MongoDbStore database = new MongoDbStore(config);
+        fileManager.useDatabase(database);
+        productRepository = new ProductRepository(database);
+        Runtime.getRuntime().addShutdownHook(new Thread(database::close));
+        return "Conectado a " + database.getName() + ".";
+    }
+
+    public boolean isDatabaseConnected() {
+        return productRepository != null;
+    }
+
+    /**
+     * @return the CRUD of products on MongoDB, or null if there is no connection
+     */
+    public ProductRepository getProductRepository() {
+        return productRepository;
+    }
 
     public InputReader getInput() {
         return input;

@@ -22,3 +22,6 @@ Thumbs.db
 
 # Backups created when the program starts (NFR-07)
 backups/
+
+# Connection to MongoDB Atlas (it has the password of the database)
+config.properties

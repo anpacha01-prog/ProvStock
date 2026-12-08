@@ -65,23 +65,29 @@ public class ProvStockApp {
     }
 
     /**
-     * Loads the JSON files. On the first run the sample data is created and saved.
+     * Connects to MongoDB Atlas and loads the data (or the JSON files if there is no connection).
+     * On the first run the sample data is created and saved.
      *
-     * @return false if the files have an error (they are not overwritten, so no data is lost)
+     * @return false if the data has an error (it is not overwritten, so no data is lost)
      */
     private boolean loadData() {
+        connectToDatabase();
         FileManager fileManager = context.getFileManager();
-        if (!fileManager.hasSavedData()) {
-            new SampleData(context).load();
-            fileManager.saveAll();
-            System.out.println("Primera ejecución: se crearon los datos de prueba en la carpeta \""
-                    + FileManager.DATA_FOLDER + "\".");
-            printTestUsers();
-            return true;
-        }
         try {
+            if (!fileManager.hasSavedData()) {
+                new SampleData(context).load();
+                fileManager.saveAll();
+                System.out.println("Primera ejecución: se crearon los datos de prueba en "
+                        + fileManager.getStorageName() + ".");
+                printTestUsers();
+                return true;
+            }
             fileManager.loadAll();
-            System.out.println("Datos cargados desde la carpeta \"" + FileManager.DATA_FOLDER + "\".");
+            if (context.isDatabaseConnected()) {
+                //the JSON files get the same data as the database (backup)
+                fileManager.saveAll();
+            }
+            System.out.println("Datos cargados desde " + fileManager.getStorageName() + ".");
         } catch (UncheckedIOException e) {
             System.out.println("Error al leer los datos: " + e.getMessage());
             System.out.println("Revise los archivos de la carpeta \"" + FileManager.DATA_FOLDER
@@ -91,6 +97,16 @@ public class ProvStockApp {
         //NFR-07: automatic backup every time the program starts, only after the data was read without errors
         backup("Copia de seguridad automática");
         return true;
+    }
+
+    private void connectToDatabase() {
+        try {
+            System.out.println(context.connectToDatabase());
+        } catch (IOException e) {
+            System.out.println("No se pudo usar la base de datos: " + e.getMessage());
+            System.out.println("Se usarán los archivos JSON de la carpeta \"" + FileManager.DATA_FOLDER
+                    + "\" (respaldo).");
+        }
     }
 
     /**

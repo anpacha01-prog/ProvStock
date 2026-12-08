@@ -1,12 +1,8 @@
 package ec.edu.espe.provstock.persistence;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParseException;
-import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import ec.edu.espe.provstock.controller.AccessManager;
 import ec.edu.espe.provstock.controller.CustomerManager;
@@ -31,15 +27,8 @@ import ec.edu.espe.provstock.model.Supplier;
 import ec.edu.espe.provstock.model.UnitOfMeasure;
 import ec.edu.espe.provstock.model.User;
 import java.io.IOException;
-import java.io.Reader;
 import java.io.UncheckedIOException;
-import java.io.Writer;
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -49,12 +38,16 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 
 /**
- * Persistence: the database of ProvStock is a set of JSON files in the "data" folder,
- * ONE FILE PER CLASS of the model (user.json, role.json, customer.json, product.json,
- * supplier.json, sale.json, saleDetail.json, purchase.json, purchaseDetail.json,
- * stockMovement.json) plus settings.json for the VAT rate.
+ * Persistence: saves and reads ALL the data of ProvStock, ONE SET OF DATA PER CLASS of the model
+ * (user, role, customer, product, supplier, sale, saleDetail, purchase, purchaseDetail,
+ * stockMovement) plus settings for the VAT rate.
  *
- * Every file is a JSON array with one object per record. The relations are saved with
+ * Since version 0.7.2 the data is in the MongoDB Atlas database (MongoDbStore, one collection
+ * per class) and the JSON files of the "data" folder (JsonFileStore) are its backup: every save
+ * writes the JSON files first and then the database. If there is no connection, the program
+ * can work only with the JSON files.
+ *
+ * Every set of data is a JSON array with one object per record (a document in MongoDB). The relations are saved with
  * the key of the other object (role name, username, identification number, product code,
  * RUC, sale or purchase number), like a foreign key in a database.
  *
@@ -69,7 +62,7 @@ import java.util.NoSuchElementException;
  */
 public class FileManager {
 
-    public static final String DATA_FOLDER = "data";
+    public static final String DATA_FOLDER = JsonFileStore.DATA_FOLDER;
 
     private static final String USER = "user.json";
     private static final String ROLE = "role.json";
@@ -83,11 +76,11 @@ public class FileManager {
     private static final String STOCK_MOVEMENT = "stockMovement.json";
     private static final String SETTINGS = "settings.json";
 
-    //pretty printing makes the files easy to read; nulls are written so every record has all its fields
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().serializeNulls()
-            .disableHtmlEscaping().create();
-
-    private final Path folder;
+    private final JsonFileStore jsonFiles = new JsonFileStore();
+    //where the data is read and written: the database, or the JSON files if there is no connection
+    private DataStore store = jsonFiles;
+    //the JSON files, when the data is in the database
+    private DataStore backup;
 
     //associations: the control classes whose data is saved
     private final AccessManager accessManager;
@@ -99,7 +92,6 @@ public class FileManager {
 
     public FileManager(AccessManager accessManager, CustomerManager customerManager, ProductCatalog productCatalog,
             Inventory inventory, SalesManager salesManager, PurchasingManager purchasingManager) {
-        this.folder = Paths.get(DATA_FOLDER);
         this.accessManager = accessManager;
         this.customerManager = customerManager;
         this.productCatalog = productCatalog;
@@ -109,10 +101,34 @@ public class FileManager {
     }
 
     /**
-     * @return true if the data was saved before (the users file exists)
+     * From now on the data is read from the database, and every save also writes the JSON files
+     * as a backup.
+     */
+    public void useDatabase(DataStore database) {
+        this.store = database;
+        this.backup = jsonFiles;
+    }
+
+    public boolean isUsingDatabase() {
+        return backup != null;
+    }
+
+    /**
+     * @return where the data is, for the messages (MongoDB Atlas or the JSON files)
+     */
+    public String getStorageName() {
+        return store.getName();
+    }
+
+    /**
+     * @return true if the data was saved before (there are users)
      */
     public boolean hasSavedData() {
-        return Files.exists(folder.resolve(USER));
+        try {
+            return store.exists(USER);
+        } catch (IOException e) {
+            throw new UncheckedIOException("No se pudieron leer los datos: " + e.getMessage(), e);
+        }
     }
 
     /**
@@ -121,7 +137,6 @@ public class FileManager {
      */
     public void saveAll() {
         try {
-            Files.createDirectories(folder);
             saveRoles();
             saveUsers();
             saveCustomers();
@@ -247,22 +262,30 @@ public class FileManager {
     private void saveProducts() throws IOException {
         JsonArray array = new JsonArray();
         for (Product product : productCatalog.getAllProducts()) {
-            JsonObject json = new JsonObject();
-            json.addProperty("id", product.getId());
-            json.addProperty("code", product.getCode());
-            json.addProperty("name", product.getName());
-            json.addProperty("description", product.getDescription());
-            json.addProperty("category", product.getCategory().name());
-            json.addProperty("brand", product.getBrand());
-            json.addProperty("unitOfMeasure", product.getUnitOfMeasure().name());
-            json.addProperty("location", product.getLocation());
-            json.addProperty("purchaseCost", product.getPurchaseCost());
-            json.addProperty("salePrice", product.getSalePrice());
-            json.addProperty("minimumStock", product.getMinimumStock());
-            json.addProperty("active", product.isActive());
-            array.add(json);
+            array.add(toJson(product));
         }
         write(PRODUCT, array);
+    }
+
+    /**
+     * The fields of a product, the same in product.json and in the collection "product".
+     * ProductRepository also uses it.
+     */
+    public static JsonObject toJson(Product product) {
+        JsonObject json = new JsonObject();
+        json.addProperty("id", product.getId());
+        json.addProperty("code", product.getCode());
+        json.addProperty("name", product.getName());
+        json.addProperty("description", product.getDescription());
+        json.addProperty("category", product.getCategory().name());
+        json.addProperty("brand", product.getBrand());
+        json.addProperty("unitOfMeasure", product.getUnitOfMeasure().name());
+        json.addProperty("location", product.getLocation());
+        json.addProperty("purchaseCost", product.getPurchaseCost());
+        json.addProperty("salePrice", product.getSalePrice());
+        json.addProperty("minimumStock", product.getMinimumStock());
+        json.addProperty("active", product.isActive());
+        return json;
     }
 
     private void saveSuppliers() throws IOException {
@@ -536,7 +559,7 @@ public class FileManager {
     }
 
     private BigDecimal loadVatRate() throws IOException {
-        if (!Files.exists(folder.resolve(SETTINGS))) {
+        if (!store.exists(SETTINGS)) {
             return salesManager.getVatRate();
         }
         JsonElement json = read(SETTINGS);
@@ -552,24 +575,18 @@ public class FileManager {
     // =====================================================================
 
     /**
-     * Writes the JSON in a temporary file first and then replaces the old one,
-     * so a failure in the middle never leaves a half-written file.
+     * Writes the JSON files first (backup) and then the database, so the backup always has
+     * the last data even if the connection fails.
      */
     private void write(String fileName, JsonElement json) throws IOException {
-        Path file = folder.resolve(fileName);
-        Path temporary = folder.resolve(fileName + ".tmp");
-        try (Writer writer = Files.newBufferedWriter(temporary, StandardCharsets.UTF_8)) {
-            GSON.toJson(json, writer);
+        if (backup != null) {
+            backup.write(fileName, json);
         }
-        Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING);
+        store.write(fileName, json);
     }
 
     private JsonElement read(String fileName) throws IOException {
-        try (Reader reader = Files.newBufferedReader(folder.resolve(fileName), StandardCharsets.UTF_8)) {
-            return JsonParser.parseReader(reader);
-        } catch (JsonParseException e) {
-            throw new IOException(fileName + ": el JSON no es válido (" + e.getMessage() + ")", e);
-        }
+        return store.read(fileName);
     }
 
     /**
@@ -577,7 +594,7 @@ public class FileManager {
      */
     private List<Record> readArray(String fileName) throws IOException {
         List<Record> records = new ArrayList<>();
-        if (!Files.exists(folder.resolve(fileName))) {
+        if (!store.exists(fileName)) {
             return records;
         }
         JsonElement json = read(fileName);

@@ -40,7 +40,7 @@ import javax.swing.table.DefaultTableModel;
  */
 public final class SwingSupport {
 
-    public static final String VERSION = "0.7.1";
+    public static final String VERSION = "0.7.2";
     public static final Color PRIMARY = new Color(31, 58, 95);
     public static final Color PRIMARY_LIGHT = new Color(52, 92, 140);
     public static final Color ACCENT = new Color(242, 169, 0);
