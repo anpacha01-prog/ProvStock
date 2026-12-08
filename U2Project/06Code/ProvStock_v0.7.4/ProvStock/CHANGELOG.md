@@ -4,6 +4,30 @@ All notable changes to ProvStock are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows [Semantic Versioning](https://semver.org/). The internal version numbers used in the project documents (ProvStock 1.2, 1.3, and 1.4) are shown next to the matching versions.
 
+## 0.7.4 – 2026-12-04 (reports: table, print and PDF; animated cube)
+
+Authors: Andrés Pachacama, Carlos Parra, Matias Paucar
+
+### Added
+
+- `FrmReports` (JFrame Form): UC-19 Generate reports and UC-20 Export report (RF09), from the menu *Reportes > Generar reportes* (Ctrl+R; only the owner). The seven reports (sales, inventory, purchases by supplier, slow-moving products, sales by salesperson, frequent customers, profitability) are shown in a `JTable` with rows of totals, three key figures and a note; the inventory report does not use dates.
+- `ReportTable` and `ReportTableBuilder`: turn the reports of the model (made by `ReportGenerator`) into the columns, rows and totals of the table. The reports still only give data (CC-15).
+- `ReportPrinter`: prints the table with `JTable.getPrintable` and adds, on every page, a header with the logo (the cube), the name of the report, the period and the key figures, and a footer with the page number. Each page is drawn first on an image (216 dpi) and then printed, so the spaces of the fonts are not lost and there is always a margin of at least half an inch. With *Microsoft Print to PDF* the report is saved as a PDF file.
+- *Exportar CSV* in the window, with the same `CsvReportExporter` of the console.
+- `Cube3D`: the cube of blocks drawn in 3D with Java2D only: every block is rotated in 3D and projected (isometric view); a layer can turn 90 degrees like a Rubik's cube. Logo of 5 x 5 x 5 blocks ("core"): orange on a black base, with a corner of 2 x 2 x 2 blocks cut out that shows a core of petrol green blocks.
+- `CubeIcon`: the cube as the icon of a `JLabel`; with `animate()` a layer turns and turns back every few seconds, a light crosses it, and it turns when the mouse passes over it.
+- Tests: `ReportTableBuilderTest` (6 tests, 2 of them fail on purpose).
+
+### Changed
+
+- `ProvStockSplashScreen`: the cube falls layer by layer and each layer is a real step of the loading (MongoDB Atlas, data, JSON backup, backup copy); two Rubik twists "solve" the cube (the carved corner and its green core go back to their place); a light crosses it and the name of ProvStock is written letter by letter and stays about 2.6 seconds; then the window changes its size into the login and the cube flies to the logo of the login.
+- `FrmLogin`: the logo is the animated cube; new methods for the change from the splash (`getContentBoundsOnScreen`, `getLogoCenterOnScreen`, `getHeaderHeight`).
+- `FrmProvStock`: the cube of 3 x 3 x 3 blocks moves like a Rubik's cube; *Generar reportes* is enabled.
+
+### Removed
+
+- `CubeDrawing` and `LogoIcon` (replaced by `Cube3D` and `CubeIcon`).
+
 ## 0.7.3 – 2026-12-03 (business logic: register sale; menus; new visual style)
 
 Authors: Andrés Pachacama, Carlos Parra, Matias Paucar

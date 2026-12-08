@@ -10,7 +10,7 @@
 | **Course** | Object-Oriented Programming |
 | **NRC** | 36862 |
 | **Instructor** | Edison Lascano, PhD |
-| **Current version** | 0.7.3 |
+| **Current version** | 0.7.4 |
 
 ## Features
 
@@ -22,7 +22,7 @@
 - **RF06 Suppliers and purchases:** suppliers and purchases that increase the stock.
 - **RF07 Sales history:** view and filter all sales, including voided ones.
 - **RF08 Stock alerts:** products at or below their minimum stock.
-- **RF09 Reports:** sales, inventory, purchases, and slow-moving products, exported to CSV.
+- **RF09 Reports:** seven reports (sales, inventory, purchases, slow-moving products, sales by salesperson, frequent customers, profitability) in a table with totals, printed or saved as PDF with the logo, and exported to CSV.
 - **Database (MongoDB Atlas):** the data is in the database `provstock`, one collection per class; the JSON files of the folder `data` are the backup. The connection data goes in `config.properties` (copy `config.example.properties` and write the password).
 - **Graphical interface (Swing, NetBeans JFrame Forms):** animated splash screen, login, main window with menus by role, the CRUD of products, and register sale. The rest of the options are still used from the console.
 
@@ -45,7 +45,7 @@ mvn exec:java -Dexec.mainClass=ec.edu.espe.provstock.view.ProvStockApp
 
 # Or build an executable JAR (Gson and the MongoDB driver included) and run it
 mvn clean package -DskipTests
-java -jar target/ProvStock-0.7.3.jar
+java -jar target/ProvStock-0.7.4.jar
 ```
 
 The first time the program runs, it creates the folder `data/` with sample data. The data is saved in JSON files after every menu option, and the reports are saved as CSV files in the folder `reports/`.
@@ -84,7 +84,7 @@ src/test/java/ec/edu/espe/provstock/   JUnit 5 tests (15 test classes, 103 tests
 |---|---|
 | `model` | Role, User, Customer, Product, ProductInfo, Supplier, Sale, SaleDetail, SaleFilter, Purchase, PurchaseDetail, StockMovement, SalesReport, InventoryReport, PurchaseReport, SlowMovingProductsReport |
 | `controller` | AccessManager, CustomerManager, ProductCatalog, SalesManager, Inventory, PurchasingManager, StockMonitor, ReportGenerator |
-| `view` | ProvStockApp, AppContext, MainMenu, ConsoleHelper, InputReader, TextFormat, SampleData, UserMenu, CustomerMenu, ProductMenu, SalesMenu, InventoryMenu, PurchaseMenu, ReportMenu |
+| `view` | ProvStockSplashScreen, FrmLogin, FrmProvStock, FrmProducts, FrmSale, FrmNewCustomer, FrmReports (JFrame Forms), ReportTable, ReportTableBuilder, ReportPrinter, Cube3D, CubeIcon, SwingSupport, ProvStockApp, AppContext, MainMenu, ConsoleHelper, InputReader, TextFormat, SampleData, UserMenu, CustomerMenu, ProductMenu, SalesMenu, InventoryMenu, PurchaseMenu, ReportMenu |
 | `persistence` | FileManager, CsvReportExporter |
 | `utils` | IdentificationValidator, CsvWriter |
 
@@ -94,7 +94,7 @@ src/test/java/ec/edu/espe/provstock/   JUnit 5 tests (15 test classes, 103 tests
 |---|---|---|
 | **Carlos Parra** | RF01–RF03: access and roles, customers, products | AccessManager, User, Role, CustomerManager, Customer, IdentificationValidator, ProductCatalog, Product, ProductInfo |
 | **Matias Paucar** | RF04–RF06: sales, inventory, suppliers and purchases | SalesManager, Sale, SaleDetail, Inventory, StockMovement, PurchasingManager, Purchase, PurchaseDetail, Supplier |
-| **Andrés Pachacama** | RF07–RF09: sales history, stock alerts, reports | StockMonitor, ReportGenerator, SalesReport, InventoryReport, PurchaseReport, SlowMovingProductsReport, CsvReportExporter, CsvWriter, `SalesManager.filterSales()` and SaleFilter |
+| **Andrés Pachacama** | RF07–RF09: sales history, stock alerts, reports | FrmReports, ReportTable, ReportTableBuilder, ReportPrinter, StockMonitor, ReportGenerator, SalesReport, InventoryReport, PurchaseReport, SlowMovingProductsReport, CsvReportExporter, CsvWriter, `SalesManager.filterSales()` and SaleFilter |
 | **Shared** | Application and persistence | ProvStockApp and the menus (AppContext, MainMenu, ConsoleHelper, TextFormat, SampleData, UserMenu, CustomerMenu, ProductMenu, SalesMenu, InventoryMenu, PurchaseMenu, ReportMenu), InputReader, FileManager |
 
 ## Version History
@@ -112,6 +112,7 @@ The project follows [Semantic Versioning](https://semver.org/). The project docu
 | 0.7.0 | 2026-10-26 | Team ByteWorks | Andrés Pachacama, Carlos Parra, Matias Paucar | Data saved in JSON files, one per class, with Gson; reports exported to CSV instead of PDF; clean code: ProductInfo, SaleFilter, CsvReportExporter, console menu divided by module, and error messages that start with "Error:" (ProvStock 1.4). |
 | 0.7.1 | 2026-12-02 | Team ByteWorks | Andrés Pachacama, Carlos Parra, Matias Paucar | First part of the graphical interface with Swing: splash screen, login (SHA-256 hash with salt, 3 attempts), main window with menus by role, and the CRUD of products (create, read all, find, update, and deactivate). |
 | 0.7.2 | 2026-12-02 | Team ByteWorks | Andrés Pachacama, Carlos Parra, Matias Paucar | Connection to MongoDB Atlas (Java Sync Driver): the data is read from the database `provstock` and saved there, with the JSON files as backup; CRUD of products with `insertOne`, `find` and `updateOne`. |
+| 0.7.4 | 2026-12-04 | Team ByteWorks | Andrés Pachacama, Carlos Parra, Matias Paucar | Reports as a JFrame Form: the seven reports in a table with totals, print / PDF with the logo on every page, and CSV; animated 3D cube (splash that builds itself step by step, Rubik twists, change into the login; logo of the login and cube of the main window that move). |
 | 0.7.3 | 2026-12-03 | Team ByteWorks | Andrés Pachacama, Carlos Parra, Matias Paucar | Register sale as a JFrame Form (customer, products, VAT, payment method, stock movements) and new customer from the sale; main window with menus only; new visual style (stone gray, carbon black and signal orange; Space Grotesk, Inter and JetBrains Mono) and animated splash screen with a cube of blocks. |
 
 Version 0.1.0 was built from the class diagram of homework 06 (October 14, 2026) and the Product Backlog (October 7, 2026).

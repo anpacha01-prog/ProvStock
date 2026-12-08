@@ -1,6 +1,10 @@
 package ec.edu.espe.provstock.view;
 
 import ec.edu.espe.provstock.controller.AccessManager;
+import java.awt.Insets;
+import java.awt.Point;
+import java.awt.Rectangle;
+import javax.swing.SwingUtilities;
 
 /**
  * Login window (JFrame Form). The password is checked with the SHA-256 hash and the salt
@@ -12,6 +16,7 @@ import ec.edu.espe.provstock.controller.AccessManager;
 public class FrmLogin extends javax.swing.JFrame {
 
     private static final int MAXIMUM_ATTEMPTS = 3;
+    public static final int LOGO_SIZE = 48;
 
     private final AppContext context;
     private int failedAttempts;
@@ -23,9 +28,48 @@ public class FrmLogin extends javax.swing.JFrame {
         this.context = context;
         initComponents();
         SwingSupport.applyStyle(getContentPane());
-        lblLogo.setIcon(new LogoIcon(48));
+        //the same cube of the splash screen, alive (see CubeIcon)
+        lblLogo.setIcon(new CubeIcon(Cube3D.logo(), LOGO_SIZE).animate(lblLogo));
         lblLogo.setIconTextGap(12);
         getRootPane().setDefaultButton(btnLogin);
+    }
+
+    // =====================================================================
+    // Data for the splash screen, which changes into this window
+    // =====================================================================
+    /**
+     * Place and size of the inside of the window (without the title bar), on the screen.
+     */
+    public Rectangle getContentBoundsOnScreen() {
+        Point origin = SwingUtilities.convertPoint(getContentPane(), 0, 0, this);
+        return new Rectangle(getX() + origin.x, getY() + origin.y, getContentPane().getWidth(),
+                getContentPane().getHeight());
+    }
+
+    /**
+     * Center of the cube of the logo, on the screen.
+     */
+    public Point getLogoCenterOnScreen() {
+        Rectangle view = new Rectangle(lblLogo.getWidth(), lblLogo.getHeight());
+        Insets insets = lblLogo.getInsets();
+        view.x += insets.left;
+        view.y += insets.top;
+        view.width -= insets.left + insets.right;
+        view.height -= insets.top + insets.bottom;
+        Rectangle icon = new Rectangle();
+        SwingUtilities.layoutCompoundLabel(lblLogo, lblLogo.getFontMetrics(lblLogo.getFont()), lblLogo.getText(),
+                lblLogo.getIcon(), lblLogo.getVerticalAlignment(), lblLogo.getHorizontalAlignment(),
+                lblLogo.getVerticalTextPosition(), lblLogo.getHorizontalTextPosition(), view, icon, new Rectangle(),
+                lblLogo.getIconTextGap());
+        Point center = SwingUtilities.convertPoint(lblLogo, icon.x + icon.width / 2, icon.y + icon.height / 2, this);
+        return new Point(getX() + center.x, getY() + center.y);
+    }
+
+    /**
+     * Height of the black header and the orange line under it.
+     */
+    public int getHeaderHeight() {
+        return pnlHeader.getHeight() + pnlAccent.getHeight();
     }
 
     private void login() {

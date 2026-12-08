@@ -35,6 +35,7 @@ public class FrmProvStock extends javax.swing.JFrame {
     private final AccessManager accessManager;
     private FrmProducts frmProducts;
     private FrmSale frmSale;
+    private FrmReports frmReports;
 
     /**
      * Creates new form FrmProvStock
@@ -75,7 +76,7 @@ public class FrmProvStock extends javax.swing.JFrame {
         option(itmStockAlerts, Role.RECEIVE_ALERTS, false);
         option(itmSuppliers, Role.MANAGE_SUPPLIERS, false);
         option(itmRegisterPurchase, Role.REGISTER_PURCHASE, false);
-        option(itmReports, Role.GENERATE_REPORTS, false);
+        option(itmReports, Role.GENERATE_REPORTS, true);
         option(itmManageUsers, Role.MANAGE_USERS, false);
         option(itmHelp, null, true);
         for (JMenu menu : new JMenu[]{mnuProducts, mnuCustomers, mnuSales, mnuInventory, mnuPurchases, mnuReports,
@@ -85,6 +86,7 @@ public class FrmProvStock extends javax.swing.JFrame {
         itmRegisterSale.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_N, InputEvent.CTRL_DOWN_MASK));
         itmManageProducts.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_P, InputEvent.CTRL_DOWN_MASK));
         itmSearchProducts.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_P, InputEvent.CTRL_DOWN_MASK));
+        itmReports.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_R, InputEvent.CTRL_DOWN_MASK));
         itmExit.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_Q, InputEvent.CTRL_DOWN_MASK));
     }
 
@@ -114,7 +116,13 @@ public class FrmProvStock extends javax.swing.JFrame {
         User user = accessManager.getCurrentUser();
         lblUser.setText("Usuario: " + user.getFullName() + "  ·  Rol: " + user.getRole().getLabel());
         lblWelcome.setText("Bienvenido/a, " + user.getFullName());
-        lblLogo.setIcon(new LogoIcon(240));
+        //the cube of the main window moves: a layer turns every few seconds and when the mouse passes over it
+        lblLogo.setIcon(new CubeIcon(Cube3D.mainCube(), 240).animate(lblLogo));
+        lblLogo.setToolTipText("Pase el mouse sobre el cubo");
+        if (accessManager.checkPermission(Role.GENERATE_REPORTS)) {
+            lblShortcuts.setText("<html>Ctrl+N  Registrar venta<br>Ctrl+P  Productos<br>Ctrl+R  Reportes<br>"
+                    + "Ctrl+Q  Salir</html>");
+        }
         lblStatusUser.setText(user.getUsername() + "  ·  " + user.getRole().getLabel());
         if (context.isDatabaseConnected()) {
             lblStatusDatabase.setText("●  " + context.getFileManager().getStorageName());
@@ -151,8 +159,19 @@ public class FrmProvStock extends javax.swing.JFrame {
         });
     }
 
+    private void openReports() {
+        if (frmReports != null && frmReports.isDisplayable()) {
+            frmReports.toFront();
+            return;
+        }
+        SwingSupport.runSafely(this, () -> {
+            frmReports = new FrmReports(context);
+            frmReports.setVisible(true);
+        });
+    }
+
     private void closeWindows() {
-        for (JFrame window : new JFrame[]{frmProducts, frmSale}) {
+        for (JFrame window : new JFrame[]{frmProducts, frmSale, frmReports}) {
             if (window != null) {
                 window.dispose();
             }
@@ -290,6 +309,7 @@ public class FrmProvStock extends javax.swing.JFrame {
         lblShortcuts.setForeground(new java.awt.Color(82, 82, 82));
         lblShortcuts.setText("<html>Ctrl+N  Registrar venta<br>Ctrl+P  Productos<br>Ctrl+Q  Salir</html>");
 
+        lblLogo.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         lblLogo.setText("");
 
         pnlStatus.setBackground(new java.awt.Color(255, 255, 255));
@@ -497,7 +517,7 @@ public class FrmProvStock extends javax.swing.JFrame {
         itmReports.setText("Generar reportes");
         itmReports.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                itmPendingActionPerformed(evt);
+                itmReportsActionPerformed(evt);
             }
         });
         mnuReports.add(itmReports);
@@ -587,8 +607,8 @@ public class FrmProvStock extends javax.swing.JFrame {
                 .addGap(0, 352, Short.MAX_VALUE))
             .addGroup(layout.createSequentialGroup()
                 .addGap(220, 220, 220)
-                .addComponent(lblShortcuts, javax.swing.GroupLayout.PREFERRED_SIZE, 60, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(0, 280, Short.MAX_VALUE))
+                .addComponent(lblShortcuts, javax.swing.GroupLayout.PREFERRED_SIZE, 80, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 260, Short.MAX_VALUE))
             .addGroup(layout.createSequentialGroup()
                 .addGap(130, 130, 130)
                 .addComponent(lblLogo, javax.swing.GroupLayout.PREFERRED_SIZE, 260, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -615,6 +635,10 @@ public class FrmProvStock extends javax.swing.JFrame {
         openSale();
     }//GEN-LAST:event_itmRegisterSaleActionPerformed
 
+    private void itmReportsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmReportsActionPerformed
+        openReports();
+    }//GEN-LAST:event_itmReportsActionPerformed
+
     private void itmPendingActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmPendingActionPerformed
         SwingSupport.showInfo(this, PENDING + ".");
     }//GEN-LAST:event_itmPendingActionPerformed
@@ -625,7 +649,7 @@ public class FrmProvStock extends javax.swing.JFrame {
                 + "<b>ByteWorks</b> - Universidad de las Fuerzas Armadas ESPE<br>"
                 + "Pachacama Andres · Parra Carlos · Paucar Matias<br><br>"
                 + "Datos: " + context.getFileManager().getStorageName() + "<br>"
-                + "Contraseñas: hash SHA-256 con salt</html>", new LogoIcon(56), SwingConstants.LEFT);
+                + "Contraseñas: hash SHA-256 con salt</html>", new CubeIcon(Cube3D.mainCube(), 56), SwingConstants.LEFT);
         lblAbout.setIconTextGap(16);
         JOptionPane.showMessageDialog(this, lblAbout, "Acerca de ProvStock", JOptionPane.PLAIN_MESSAGE);
     }//GEN-LAST:event_itmAboutActionPerformed
