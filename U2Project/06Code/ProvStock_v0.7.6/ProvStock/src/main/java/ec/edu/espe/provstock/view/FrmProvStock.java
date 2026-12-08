@@ -49,6 +49,19 @@ public class FrmProvStock extends javax.swing.JFrame {
         SwingSupport.applyStyle(getContentPane());
         prepareMenus();
         showUserData();
+        lblStatusAlerts.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+        lblStatusAlerts.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                openStockAlerts();
+            }
+        });
+        addWindowFocusListener(new java.awt.event.WindowAdapter() {
+            @Override
+            public void windowGainedFocus(java.awt.event.WindowEvent evt) {
+                updateAlerts();
+            }
+        });
     }
 
     // =====================================================================
@@ -74,10 +87,10 @@ public class FrmProvStock extends javax.swing.JFrame {
         option(itmVoidSale, Role.REGISTER_SALE, false);
         itmVoidSale.setVisible(itmVoidSale.isVisible() && !viewHistory);
         option(itmVatRate, Role.UPDATE_VAT_RATE, true);
-        option(itmInventory, Role.VIEW_INVENTORY, false);
-        option(itmStockAlerts, Role.RECEIVE_ALERTS, false);
-        option(itmSuppliers, Role.MANAGE_SUPPLIERS, false);
-        option(itmRegisterPurchase, Role.REGISTER_PURCHASE, false);
+        option(itmInventory, Role.VIEW_INVENTORY, true);
+        option(itmStockAlerts, Role.RECEIVE_ALERTS, true);
+        option(itmSuppliers, Role.MANAGE_SUPPLIERS, true);
+        option(itmRegisterPurchase, Role.REGISTER_PURCHASE, true);
         option(itmReports, Role.GENERATE_REPORTS, true);
         option(itmManageUsers, Role.MANAGE_USERS, true);
         option(itmHelp, null, true);
@@ -89,6 +102,7 @@ public class FrmProvStock extends javax.swing.JFrame {
         itmManageProducts.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_P, InputEvent.CTRL_DOWN_MASK));
         itmSearchProducts.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_P, InputEvent.CTRL_DOWN_MASK));
         itmReports.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_R, InputEvent.CTRL_DOWN_MASK));
+        itmInventory.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_I, InputEvent.CTRL_DOWN_MASK));
         itmExit.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_Q, InputEvent.CTRL_DOWN_MASK));
     }
 
@@ -121,10 +135,8 @@ public class FrmProvStock extends javax.swing.JFrame {
         //the cube of the main window moves: a layer turns every few seconds and when the mouse passes over it
         lblLogo.setIcon(new CubeIcon(Cube3D.mainCube(), 240).animate(lblLogo));
         lblLogo.setToolTipText("Pase el mouse sobre el cubo");
-        if (accessManager.checkPermission(Role.GENERATE_REPORTS)) {
-            lblShortcuts.setText("<html>Ctrl+N  Registrar venta<br>Ctrl+P  Productos<br>Ctrl+R  Reportes<br>"
-                    + "Ctrl+Q  Salir</html>");
-        }
+        showShortcuts();
+        updateAlerts();
         lblStatusUser.setText(user.getUsername() + "  ·  " + user.getRole().getLabel());
         if (context.isDatabaseConnected()) {
             lblStatusDatabase.setText("●  " + context.getFileManager().getStorageName());
@@ -134,6 +146,49 @@ public class FrmProvStock extends javax.swing.JFrame {
             lblStatusDatabase.setForeground(SwingSupport.WARNING);
         }
         lblStatusDate.setText(LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+    }
+
+    /**
+     * The keyboard shortcuts of the options that this role can use.
+     */
+    private void showShortcuts() {
+        StringBuilder text = new StringBuilder("<html>");
+        for (JMenuItem item : new JMenuItem[]{itmRegisterSale, itmManageProducts, itmSearchProducts, itmInventory,
+            itmReports, itmExit}) {
+            if (item.isVisible() && item.getAccelerator() != null) {
+                text.append("Ctrl+").append(KeyEvent.getKeyText(item.getAccelerator().getKeyCode())).append("  ")
+                        .append(item.getText()).append("<br>");
+            }
+        }
+        lblShortcuts.setText(text.append("</html>").toString());
+    }
+
+    /**
+     * UC-18: the status bar shows how many products have low stock; a click opens the alerts.
+     * It is updated every time the main window gets the focus again.
+     */
+    private void updateAlerts() {
+        boolean receivesAlerts = accessManager.checkPermission(Role.RECEIVE_ALERTS);
+        int alerts = receivesAlerts ? context.getStockMonitor().countAlerts() : 0;
+        lblStatusAlerts.setVisible(alerts > 0);
+        lblStatusAlerts.setText("▲ " + alerts + (alerts == 1 ? " alerta de stock" : " alertas de stock"));
+    }
+
+    private void openStockAlerts() {
+        openWindow("alerts", () -> new FrmStockAlerts(context, this::openPurchaseWith));
+        if (windows.get("alerts") instanceof FrmStockAlerts alerts) {
+            alerts.loadAlerts();
+        }
+    }
+
+    /**
+     * From the stock alerts: the purchase window opens with the suggested products.
+     */
+    private void openPurchaseWith(java.util.List<ec.edu.espe.provstock.model.Product> products) {
+        openWindow("purchase", () -> new FrmPurchase(context));
+        if (windows.get("purchase") instanceof FrmPurchase frmPurchase) {
+            frmPurchase.addSuggestedProducts(products);
+        }
     }
 
     // =====================================================================
@@ -196,6 +251,7 @@ public class FrmProvStock extends javax.swing.JFrame {
         pnlStatus = new javax.swing.JPanel();
         lblStatusUser = new javax.swing.JLabel();
         lblStatusDatabase = new javax.swing.JLabel();
+        lblStatusAlerts = new javax.swing.JLabel();
         lblStatusDate = new javax.swing.JLabel();
         mnbMain = new javax.swing.JMenuBar();
         mnuProvStock = new javax.swing.JMenu();
@@ -311,6 +367,10 @@ public class FrmProvStock extends javax.swing.JFrame {
         lblStatusDatabase.setForeground(new java.awt.Color(15, 118, 110));
         lblStatusDatabase.setText("● Conectado a MongoDB Atlas");
 
+        lblStatusAlerts.setFont(new java.awt.Font("Inter", 1, 12)); // NOI18N
+        lblStatusAlerts.setForeground(new java.awt.Color(202, 138, 4));
+        lblStatusAlerts.setText("▲ 0 alertas de stock");
+
         lblStatusDate.setFont(new java.awt.Font("JetBrains Mono", 0, 12)); // NOI18N
         lblStatusDate.setForeground(new java.awt.Color(82, 82, 82));
         lblStatusDate.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
@@ -323,12 +383,16 @@ public class FrmProvStock extends javax.swing.JFrame {
             pnlStatusLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(pnlStatusLayout.createSequentialGroup()
                 .addGap(14, 14, 14)
-                .addComponent(lblStatusUser, javax.swing.GroupLayout.PREFERRED_SIZE, 300, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(0, 646, Short.MAX_VALUE))
+                .addComponent(lblStatusUser, javax.swing.GroupLayout.PREFERRED_SIZE, 230, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 716, Short.MAX_VALUE))
             .addGroup(pnlStatusLayout.createSequentialGroup()
-                .addGap(330, 330, 330)
-                .addComponent(lblStatusDatabase, javax.swing.GroupLayout.PREFERRED_SIZE, 420, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(0, 210, Short.MAX_VALUE))
+                .addGap(250, 250, 250)
+                .addComponent(lblStatusDatabase, javax.swing.GroupLayout.PREFERRED_SIZE, 340, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 370, Short.MAX_VALUE))
+            .addGroup(pnlStatusLayout.createSequentialGroup()
+                .addGap(596, 596, 596)
+                .addComponent(lblStatusAlerts, javax.swing.GroupLayout.PREFERRED_SIZE, 180, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 184, Short.MAX_VALUE))
             .addGroup(pnlStatusLayout.createSequentialGroup()
                 .addGap(780, 780, 780)
                 .addComponent(lblStatusDate, javax.swing.GroupLayout.PREFERRED_SIZE, 166, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -343,6 +407,10 @@ public class FrmProvStock extends javax.swing.JFrame {
             .addGroup(pnlStatusLayout.createSequentialGroup()
                 .addGap(5, 5, 5)
                 .addComponent(lblStatusDatabase, javax.swing.GroupLayout.PREFERRED_SIZE, 18, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 5, Short.MAX_VALUE))
+            .addGroup(pnlStatusLayout.createSequentialGroup()
+                .addGap(5, 5, 5)
+                .addComponent(lblStatusAlerts, javax.swing.GroupLayout.PREFERRED_SIZE, 18, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(0, 5, Short.MAX_VALUE))
             .addGroup(pnlStatusLayout.createSequentialGroup()
                 .addGap(5, 5, 5)
@@ -467,7 +535,7 @@ public class FrmProvStock extends javax.swing.JFrame {
         itmInventory.setText("Consultar inventario");
         itmInventory.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                itmPendingActionPerformed(evt);
+                itmInventoryActionPerformed(evt);
             }
         });
         mnuInventory.add(itmInventory);
@@ -475,7 +543,7 @@ public class FrmProvStock extends javax.swing.JFrame {
         itmStockAlerts.setText("Alertas de stock");
         itmStockAlerts.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                itmPendingActionPerformed(evt);
+                itmStockAlertsActionPerformed(evt);
             }
         });
         mnuInventory.add(itmStockAlerts);
@@ -487,7 +555,7 @@ public class FrmProvStock extends javax.swing.JFrame {
         itmSuppliers.setText("Gestionar proveedores");
         itmSuppliers.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                itmPendingActionPerformed(evt);
+                itmSuppliersActionPerformed(evt);
             }
         });
         mnuPurchases.add(itmSuppliers);
@@ -495,7 +563,7 @@ public class FrmProvStock extends javax.swing.JFrame {
         itmRegisterPurchase.setText("Registrar compra");
         itmRegisterPurchase.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                itmPendingActionPerformed(evt);
+                itmRegisterPurchaseActionPerformed(evt);
             }
         });
         mnuPurchases.add(itmRegisterPurchase);
@@ -641,6 +709,22 @@ public class FrmProvStock extends javax.swing.JFrame {
         openWindow("users", () -> new FrmUsers(context));
     }//GEN-LAST:event_itmManageUsersActionPerformed
 
+    private void itmInventoryActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmInventoryActionPerformed
+        openWindow("inventory", () -> new FrmInventory(context));
+    }//GEN-LAST:event_itmInventoryActionPerformed
+
+    private void itmStockAlertsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmStockAlertsActionPerformed
+        openStockAlerts();
+    }//GEN-LAST:event_itmStockAlertsActionPerformed
+
+    private void itmSuppliersActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmSuppliersActionPerformed
+        openWindow("suppliers", () -> new FrmSuppliers(context));
+    }//GEN-LAST:event_itmSuppliersActionPerformed
+
+    private void itmRegisterPurchaseActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmRegisterPurchaseActionPerformed
+        openWindow("purchase", () -> new FrmPurchase(context));
+    }//GEN-LAST:event_itmRegisterPurchaseActionPerformed
+
     private void itmPendingActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmPendingActionPerformed
         SwingSupport.showInfo(this, PENDING + ".");
     }//GEN-LAST:event_itmPendingActionPerformed
@@ -745,6 +829,7 @@ public class FrmProvStock extends javax.swing.JFrame {
     private javax.swing.JLabel lblHint;
     private javax.swing.JLabel lblLogo;
     private javax.swing.JLabel lblShortcuts;
+    private javax.swing.JLabel lblStatusAlerts;
     private javax.swing.JLabel lblStatusDatabase;
     private javax.swing.JLabel lblStatusDate;
     private javax.swing.JLabel lblStatusUser;

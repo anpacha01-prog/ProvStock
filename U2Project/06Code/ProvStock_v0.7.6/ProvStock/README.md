@@ -10,7 +10,7 @@
 | **Course** | Object-Oriented Programming |
 | **NRC** | 36862 |
 | **Instructor** | Edison Lascano, PhD |
-| **Current version** | 0.7.5 |
+| **Current version** | 0.7.6 |
 
 ## Features
 
@@ -45,7 +45,7 @@ mvn exec:java -Dexec.mainClass=ec.edu.espe.provstock.view.ProvStockApp
 
 # Or build an executable JAR (Gson and the MongoDB driver included) and run it
 mvn clean package -DskipTests
-java -jar target/ProvStock-0.7.5.jar
+java -jar target/ProvStock-0.7.6.jar
 ```
 
 The first time the program runs, it creates the folder `data/` with sample data. The data is saved in JSON files after every menu option, and the reports are saved as CSV files in the folder `reports/`.
@@ -84,7 +84,7 @@ src/test/java/ec/edu/espe/provstock/   JUnit 5 tests (15 test classes, 103 tests
 |---|---|
 | `model` | Role, User, Customer, Product, ProductInfo, Supplier, Sale, SaleDetail, SaleFilter, Purchase, PurchaseDetail, StockMovement, SalesReport, InventoryReport, PurchaseReport, SlowMovingProductsReport |
 | `controller` | AccessManager, CustomerManager, ProductCatalog, SalesManager, Inventory, PurchasingManager, StockMonitor, ReportGenerator |
-| `view` | ProvStockSplashScreen, FrmLogin, FrmProvStock, FrmProducts, FrmSale, FrmNewCustomer, FrmReports, FrmChangePassword, FrmUsers, FrmCustomers (JFrame Forms), ReportTable, ReportTableBuilder, ReportPrinter, Cube3D, CubeIcon, SwingSupport, ProvStockApp, AppContext, MainMenu, ConsoleHelper, InputReader, TextFormat, SampleData, UserMenu, CustomerMenu, ProductMenu, SalesMenu, InventoryMenu, PurchaseMenu, ReportMenu |
+| `view` | ProvStockSplashScreen, FrmLogin, FrmProvStock, FrmProducts, FrmSale, FrmNewCustomer, FrmReports, FrmChangePassword, FrmUsers, FrmCustomers, FrmInventory, FrmStockAlerts, FrmSuppliers, FrmPurchase (JFrame Forms), ReportTable, ReportTableBuilder, ReportPrinter, Cube3D, CubeIcon, SwingSupport, ProvStockApp, AppContext, MainMenu, ConsoleHelper, InputReader, TextFormat, SampleData, UserMenu, CustomerMenu, ProductMenu, SalesMenu, InventoryMenu, PurchaseMenu, ReportMenu |
 | `persistence` | FileManager, CsvReportExporter |
 | `utils` | IdentificationValidator, CsvWriter |
 
@@ -112,6 +112,7 @@ The project follows [Semantic Versioning](https://semver.org/). The project docu
 | 0.7.0 | 2026-10-26 | Team ByteWorks | Andrés Pachacama, Carlos Parra, Matias Paucar | Data saved in JSON files, one per class, with Gson; reports exported to CSV instead of PDF; clean code: ProductInfo, SaleFilter, CsvReportExporter, console menu divided by module, and error messages that start with "Error:" (ProvStock 1.4). |
 | 0.7.1 | 2026-12-02 | Team ByteWorks | Andrés Pachacama, Carlos Parra, Matias Paucar | First part of the graphical interface with Swing: splash screen, login (SHA-256 hash with salt, 3 attempts), main window with menus by role, and the CRUD of products (create, read all, find, update, and deactivate). |
 | 0.7.2 | 2026-12-02 | Team ByteWorks | Andrés Pachacama, Carlos Parra, Matias Paucar | Connection to MongoDB Atlas (Java Sync Driver): the data is read from the database `provstock` and saved there, with the JSON files as backup; CRUD of products with `insertOne`, `find` and `updateOne`. |
+| 0.7.6 | 2026-12-05 | Team ByteWorks | Andrés Pachacama, Carlos Parra, Matias Paucar | JFrame Forms for inventory (movements and adjustments), stock alerts with suggested purchase, suppliers and register purchase; stock alerts in the status bar. |
 | 0.7.5 | 2026-12-05 | Team ByteWorks | Andrés Pachacama, Carlos Parra, Matias Paucar | JFrame Forms for change password, manage users and manage customers; one method to open the windows. |
 | 0.7.4 | 2026-12-04 | Team ByteWorks | Andrés Pachacama, Carlos Parra, Matias Paucar | Reports as a JFrame Form: the seven reports in a table with totals, print / PDF with the logo on every page, and CSV; animated 3D cube (splash that builds itself step by step, Rubik twists, change into the login; logo of the login and cube of the main window that move). |
 | 0.7.3 | 2026-12-03 | Team ByteWorks | Andrés Pachacama, Carlos Parra, Matias Paucar | Register sale as a JFrame Form (customer, products, VAT, payment method, stock movements) and new customer from the sale; main window with menus only; new visual style (stone gray, carbon black and signal orange; Space Grotesk, Inter and JetBrains Mono) and animated splash screen with a cube of blocks. |

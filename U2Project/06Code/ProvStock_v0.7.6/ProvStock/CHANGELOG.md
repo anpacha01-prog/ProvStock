@@ -4,6 +4,21 @@ All notable changes to ProvStock are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows [Semantic Versioning](https://semver.org/). The internal version numbers used in the project documents (ProvStock 1.2, 1.3, and 1.4) are shown next to the matching versions.
 
+## 0.7.6 – 2026-12-05 (inventory, stock alerts, suppliers and purchases)
+
+Authors: Andrés Pachacama, Carlos Parra, Matias Paucar
+
+### Added
+
+- `FrmInventory` (JFrame Form): UC-12 View inventory and UC-13 Adjust stock (RF05). Stock, minimum, value and state of every active product, filters (text, category, only low stock), the movements of the selected product (kardex) and the manual adjustment with a reason (owner and warehouse clerk). Menu *Inventario > Consultar inventario* (Ctrl+I).
+- `FrmStockAlerts` (JFrame Form): UC-18 Receive stock alerts (RF08): products at or below their minimum, the suggested quantity (2 × minimum − stock) and the estimated cost; *Registrar compra sugerida* opens the purchase window with those products. Menu *Inventario > Alertas de stock*.
+- `FrmSuppliers` (JFrame Form): UC-14 Manage suppliers (RF06): register, find, update and deactivate; the RUC is checked and never changes. Menu *Compras > Gestionar proveedores*.
+- `FrmPurchase` (JFrame Form): UC-15 Register purchase (RF06): supplier, optional invoice number, products with quantity and unit cost, total, confirm; the stock goes up (UC-11). Menu *Compras > Registrar compra*.
+
+### Changed
+
+- `FrmProvStock`: the status bar shows how many stock alerts there are (it is updated when the window gets the focus); a click opens the alerts. The keyboard shortcuts shown are the ones of the role.
+
 ## 0.7.5 – 2026-12-05 (users, customers and change password)
 
 Authors: Andrés Pachacama, Carlos Parra, Matias Paucar

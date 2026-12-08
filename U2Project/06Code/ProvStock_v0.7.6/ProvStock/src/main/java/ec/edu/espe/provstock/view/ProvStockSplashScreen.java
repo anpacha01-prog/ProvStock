@@ -458,7 +458,7 @@ public class ProvStockSplashScreen extends javax.swing.JFrame {
         lblVersion.setFont(new java.awt.Font("JetBrains Mono", 0, 11)); // NOI18N
         lblVersion.setForeground(new java.awt.Color(82, 82, 82));
         lblVersion.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
-        lblVersion.setText("v0.7.5");
+        lblVersion.setText("v0.7.6");
 
 
         javax.swing.GroupLayout pnlBackgroundLayout = new javax.swing.GroupLayout(pnlBackground);
