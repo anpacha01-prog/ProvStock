@@ -4,6 +4,23 @@ All notable changes to ProvStock are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows [Semantic Versioning](https://semver.org/). The internal version numbers used in the project documents (ProvStock 1.2, 1.3, and 1.4) are shown next to the matching versions.
 
+## 0.7.1 – 2026-12-02 (graphical interface: splash, login and CRUD of products)
+
+Authors: Andrés Pachacama, Carlos Parra, Matias Paucar
+
+### Added
+
+- First part of the graphical interface with Swing (Nimbus look and feel), in the package `view`. The four windows are **JFrame Forms of the NetBeans GUI Builder** (each one has its `.form` file), so their design can be changed in the Design view. The program now starts with `ProvStockSplashScreen`.
+- `ProvStockSplashScreen`: loads the JSON files in the background (`SwingWorker`) with a progress bar (sample data on the first run, automatic backup) and opens the login with the button CONTINUAR.
+- `FrmLogin`: login with `JPasswordField`, "Mostrar contraseña" and 3 attempts. The password is checked with the SHA-256 hash and salt saved in `user.json`; it is never saved in plain text.
+- `FrmProvStock`: main window with the menu ProvStock (About, Log out, Exit) and the menu Productos, shown according to the permissions of the role.
+- `FrmProducts`: CRUD of Product. Create (Guardar nuevo), Read all (table and Mostrar todos), Find (by code, name or brand, and by category), Update (Actualizar), and Delete (Desactivar: the product stays in `product.json` with `active = false`). The salesperson can only search.
+- Support classes: `SwingSupport` (colors, messages, combo boxes, tables, conversion of the typed text) and `LogoIcon`.
+
+### Changed
+
+- `pom.xml`: version 0.7.1 and main class `ProvStockSplashScreen`. The console application (`ProvStockApp`) still works.
+
 ## 0.7.0 – 2026-10-26 (ProvStock 1.4)
 
 Authors: Andrés Pachacama, Carlos Parra, Matias Paucar

@@ -1,0 +1,971 @@
+package ec.edu.espe.provstock.view;
+
+import ec.edu.espe.provstock.controller.AccessManager;
+import ec.edu.espe.provstock.controller.ProductCatalog;
+import ec.edu.espe.provstock.model.Category;
+import ec.edu.espe.provstock.model.Product;
+import ec.edu.espe.provstock.model.ProductInfo;
+import ec.edu.espe.provstock.model.Role;
+import ec.edu.espe.provstock.model.UnitOfMeasure;
+import java.awt.Color;
+import java.awt.Component;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+import javax.swing.JComponent;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.DefaultTableModel;
+
+/**
+ * UC-06 Search products and UC-07 Manage products: CRUD of Product (JFrame Form).
+ * Create (Guardar nuevo), Read all (table and Mostrar todos), Find (Buscar), Update (Actualizar),
+ * Delete (Desactivar: the product stays in product.json with active = false, so the
+ * old sales still find it).
+ *
+ * @author Pachacama Andres, Parra Carlos, Paucar Matias, ByteWorks, @ESPE
+ */
+public class FrmProducts extends javax.swing.JFrame {
+
+    private static final int MARGIN_COLUMN = 7;
+
+    private final AppContext context;
+    private final ProductCatalog productCatalog;
+    private final AccessManager accessManager;
+    private final boolean canManage;
+    private final List<Product> shownProducts = new ArrayList<>();
+    private Product selectedProduct;
+
+    /**
+     * Creates new form FrmProducts
+     */
+    public FrmProducts(AppContext context) {
+        this.context = context;
+        this.productCatalog = context.getProductCatalog();
+        this.accessManager = context.getAccessManager();
+        this.canManage = accessManager.checkPermission(Role.MANAGE_PRODUCTS);
+        initComponents();
+        prepareComponents();
+        loadTable(productCatalog.getActiveProducts());
+        clearForm();
+    }
+
+    /**
+     * What the GUI Builder can not set: the values of the combo boxes, the behavior of the
+     * table, and the parts that depend on the role of the user.
+     */
+    private void prepareComponents() {
+        SwingSupport.fillCombo(cmbSearchCategory, Category.values(), "Todas las categorías");
+        SwingSupport.fillCombo(cmbCategory, Category.values(), null);
+        SwingSupport.fillCombo(cmbUnit, UnitOfMeasure.values(), null);
+
+        tblProducts.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        tblProducts.setRowHeight(24);
+        tblProducts.setFillsViewportHeight(true);
+        tblProducts.setAutoCreateRowSorter(true);
+        tblProducts.getTableHeader().setReorderingAllowed(false);
+        tblProducts.getTableHeader().setFont(SwingSupport.LABEL_FONT);
+        tblProducts.setDefaultRenderer(Object.class, new LowStockRenderer());
+        SwingSupport.setColumnWidths(tblProducts, 70, 210, 140, 60, 50, 70, 80, 70, 70);
+        tblProducts.getSelectionModel().addListSelectionListener(evt -> {
+            if (!evt.getValueIsAdjusting()) {
+                tblProductsSelectionChanged();
+            }
+        });
+
+        if (!canManage) {
+            //RF03: the margin uses the purchase cost, so only the roles that manage products see it
+            tblProducts.removeColumn(tblProducts.getColumnModel().getColumn(MARGIN_COLUMN));
+            setTitle("Buscar productos");
+            lblTitle.setText("Búsqueda de productos");
+            lblSubtitle.setText("Consulte código, stock, precio y ubicación en bodega");
+            chkInactive.setVisible(false);
+            for (JComponent component : formComponents()) {
+                component.setVisible(false);
+            }
+        }
+    }
+
+    /**
+     * The form on the right side: only the owner and the warehouse clerk use it.
+     */
+    private JComponent[] formComponents() {
+        return new JComponent[]{lblProductData, lblCode, txtCode, lblName, txtName, lblDescription, txtDescription,
+            lblCategory, cmbCategory, lblBrand, txtBrand, lblUnit, cmbUnit, lblLocation, txtLocation,
+            lblPurchaseCost, txtPurchaseCost, lblSalePrice, txtSalePrice, lblMinimumStock, txtMinimumStock,
+            lblInitialStock, txtInitialStock, lblStateTitle, lblState, btnNew, btnSave, btnUpdate, btnDeactivate};
+    }
+
+    // =====================================================================
+    // Read all / Find
+    // =====================================================================
+    private void searchProducts() {
+        List<Product> found = productCatalog.search(txtSearch.getText().trim(),
+                SwingSupport.selected(cmbSearchCategory));
+        if (chkInactive.isSelected()) {
+            found = filter(productCatalog.getAllProducts());
+        }
+        loadTable(found);
+        if (found.isEmpty()) {
+            SwingSupport.showInfo(this, "No se encontraron productos.");
+        }
+    }
+
+    /**
+     * With "Incluir inactivos" the search also looks at the deactivated products.
+     */
+    private List<Product> filter(List<Product> products) {
+        String text = txtSearch.getText().trim().toLowerCase();
+        Category category = SwingSupport.selected(cmbSearchCategory);
+        List<Product> found = new ArrayList<>();
+        for (Product product : products) {
+            boolean matchesText = text.isEmpty() || product.getCode().toLowerCase().contains(text)
+                    || product.getName().toLowerCase().contains(text)
+                    || (product.getBrand() != null && product.getBrand().toLowerCase().contains(text));
+            if (matchesText && (category == null || product.getCategory() == category)) {
+                found.add(product);
+            }
+        }
+        return found;
+    }
+
+    private void showAllProducts() {
+        txtSearch.setText("");
+        cmbSearchCategory.setSelectedIndex(0);
+        loadTable(chkInactive.isSelected() ? productCatalog.getAllProducts() : productCatalog.getActiveProducts());
+    }
+
+    private void loadTable(List<Product> products) {
+        shownProducts.clear();
+        shownProducts.addAll(products);
+        DefaultTableModel model = (DefaultTableModel) tblProducts.getModel();
+        model.setRowCount(0);
+        for (Product product : products) {
+            model.addRow(new Object[]{product.getCode(), product.getName(), product.getCategory().getLabel(),
+                SwingSupport.number(product.getCurrentStock()), product.getUnitOfMeasure().getSymbol(),
+                SwingSupport.money(product.getSalePrice()), TextFormat.location(product),
+                product.getProfitMargin() + " %", product.isActive() ? "Activo" : "Inactivo"});
+        }
+    }
+
+    private void tblProductsSelectionChanged() {
+        int row = SwingSupport.selectedModelRow(tblProducts);
+        if (row < 0 || !canManage) {
+            return;
+        }
+        showProduct(shownProducts.get(row));
+    }
+
+    private void showProduct(Product product) {
+        selectedProduct = product;
+        txtCode.setText(product.getCode());
+        txtCode.setEditable(false);
+        txtName.setText(product.getName());
+        txtDescription.setText(product.getDescription());
+        cmbCategory.setSelectedItem(product.getCategory());
+        txtBrand.setText(product.getBrand());
+        cmbUnit.setSelectedItem(product.getUnitOfMeasure());
+        txtLocation.setText(product.getLocation());
+        txtPurchaseCost.setText(product.getPurchaseCost().toPlainString());
+        txtSalePrice.setText(product.getSalePrice().toPlainString());
+        txtMinimumStock.setText(SwingSupport.number(product.getMinimumStock()));
+        //the stock only changes with sales, purchases or adjustments (FR-05.4)
+        txtInitialStock.setText(SwingSupport.number(product.getCurrentStock()));
+        txtInitialStock.setEditable(false);
+        lblState.setText(product.isActive() ? "Activo" : "Inactivo");
+        lblState.setForeground(product.isActive() ? SwingSupport.SUCCESS : SwingSupport.DANGER);
+        btnSave.setEnabled(false);
+        btnUpdate.setEnabled(product.isActive());
+        btnDeactivate.setEnabled(product.isActive());
+    }
+
+    private void clearForm() {
+        selectedProduct = null;
+        tblProducts.clearSelection();
+        for (JTextField field : new JTextField[]{txtCode, txtName, txtDescription, txtBrand, txtLocation,
+            txtPurchaseCost, txtSalePrice, txtMinimumStock, txtInitialStock}) {
+            field.setText("");
+        }
+        txtCode.setEditable(true);
+        txtInitialStock.setEditable(true);
+        txtInitialStock.setText("0");
+        cmbCategory.setSelectedIndex(0);
+        cmbUnit.setSelectedIndex(0);
+        lblState.setText("Nuevo producto");
+        lblState.setForeground(SwingSupport.PRIMARY);
+        btnSave.setEnabled(true);
+        btnUpdate.setEnabled(false);
+        btnDeactivate.setEnabled(false);
+        txtCode.requestFocusInWindow();
+    }
+
+    // =====================================================================
+    // Create
+    // =====================================================================
+    private void saveNewProduct() {
+        Product[] created = new Product[1];
+        boolean done = SwingSupport.runAndSave(this, context, () -> {
+            String code = SwingSupport.required(txtCode.getText(), "Código").toUpperCase();
+            //BR-08: the code can not be repeated
+            if (productCatalog.isRegistered(code)) {
+                throw new IllegalArgumentException("Ya existe un producto con el código " + code + ".");
+            }
+            Product product = new Product(0, code, readProductInfo());
+            UnitOfMeasure unit = product.getUnitOfMeasure();
+            double initialStock = SwingSupport.toNonNegative(txtInitialStock.getText(), "Stock inicial");
+            if (!unit.isValidQuantity(initialStock)) {
+                throw new IllegalArgumentException("La unidad " + unit.getLabel() + " solo acepta cantidades enteras.");
+            }
+            //AS-05, FR-05.4: Inventory registers the product and loads the initial stock with an adjustment
+            context.getInventory().registerProduct(product, initialStock, accessManager.getCurrentUser());
+            created[0] = product;
+        });
+        if (done) {
+            SwingSupport.showInfo(this, "Producto " + created[0].getCode() + " registrado con id " + created[0].getId()
+                    + ".\nMargen de ganancia: " + created[0].getProfitMargin() + " %");
+            showAllProducts();
+            clearForm();
+        }
+    }
+
+    private ProductInfo readProductInfo() {
+        String name = SwingSupport.required(txtName.getText(), "Nombre");
+        BigDecimal purchaseCost = SwingSupport.toMoney(txtPurchaseCost.getText(), "Costo de compra", true);
+        BigDecimal salePrice = SwingSupport.toMoney(txtSalePrice.getText(), "Precio de venta", false);
+        double minimumStock = SwingSupport.toNonNegative(txtMinimumStock.getText(), "Stock mínimo");
+        return new ProductInfo(name, SwingSupport.selected(cmbCategory), SwingSupport.selected(cmbUnit))
+                .withDescription(SwingSupport.optional(txtDescription.getText()))
+                .withBrand(SwingSupport.optional(txtBrand.getText()))
+                .withLocation(SwingSupport.optional(txtLocation.getText()))
+                .withPrices(purchaseCost, salePrice)
+                .withMinimumStock(minimumStock);
+    }
+
+    // =====================================================================
+    // Update
+    // =====================================================================
+    private void updateProduct() {
+        if (selectedProduct == null) {
+            SwingSupport.showError(this, "Seleccione un producto de la tabla.");
+            return;
+        }
+        Product product = selectedProduct;
+        boolean done = SwingSupport.runAndSave(this, context,
+                () -> productCatalog.updateProduct(product, readProductInfo()));
+        if (done) {
+            SwingSupport.showInfo(this, "Producto actualizado. Margen de ganancia: " + product.getProfitMargin()
+                    + " %.\n(El stock solo cambia con ventas, compras o ajustes.)");
+            searchProducts();
+            clearForm();
+        }
+    }
+
+    // =====================================================================
+    // Delete (deactivate)
+    // =====================================================================
+    private void deactivateProduct() {
+        if (selectedProduct == null) {
+            SwingSupport.showError(this, "Seleccione un producto de la tabla.");
+            return;
+        }
+        Product product = selectedProduct;
+        if (!SwingSupport.confirm(this, "¿Desactivar el producto " + product.getCode() + " - " + product.getName()
+                + "?\nYa no se podrá vender, pero las ventas anteriores lo conservan.")) {
+            return;
+        }
+        if (SwingSupport.runAndSave(this, context, () -> productCatalog.deactivateProduct(product))) {
+            SwingSupport.showInfo(this, "Producto desactivado.");
+            showAllProducts();
+            clearForm();
+        }
+    }
+
+    /**
+     * This method is called from within the constructor to initialize the form.
+     * WARNING: Do NOT modify this code. The content of this method is always
+     * regenerated by the Form Editor.
+     */
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
+
+        pnlHeader = new javax.swing.JPanel();
+        lblTitle = new javax.swing.JLabel();
+        lblSubtitle = new javax.swing.JLabel();
+        pnlAccent = new javax.swing.JPanel();
+        lblSearch = new javax.swing.JLabel();
+        txtSearch = new javax.swing.JTextField();
+        cmbSearchCategory = new javax.swing.JComboBox<>();
+        chkInactive = new javax.swing.JCheckBox();
+        btnSearch = new javax.swing.JButton();
+        btnShowAll = new javax.swing.JButton();
+        scrProducts = new javax.swing.JScrollPane();
+        tblProducts = new javax.swing.JTable();
+        lblLegend = new javax.swing.JLabel();
+        lblProductData = new javax.swing.JLabel();
+        lblCode = new javax.swing.JLabel();
+        txtCode = new javax.swing.JTextField();
+        lblName = new javax.swing.JLabel();
+        txtName = new javax.swing.JTextField();
+        lblDescription = new javax.swing.JLabel();
+        txtDescription = new javax.swing.JTextField();
+        lblCategory = new javax.swing.JLabel();
+        cmbCategory = new javax.swing.JComboBox<>();
+        lblBrand = new javax.swing.JLabel();
+        txtBrand = new javax.swing.JTextField();
+        lblUnit = new javax.swing.JLabel();
+        cmbUnit = new javax.swing.JComboBox<>();
+        lblLocation = new javax.swing.JLabel();
+        txtLocation = new javax.swing.JTextField();
+        lblPurchaseCost = new javax.swing.JLabel();
+        txtPurchaseCost = new javax.swing.JTextField();
+        lblSalePrice = new javax.swing.JLabel();
+        txtSalePrice = new javax.swing.JTextField();
+        lblMinimumStock = new javax.swing.JLabel();
+        txtMinimumStock = new javax.swing.JTextField();
+        lblInitialStock = new javax.swing.JLabel();
+        txtInitialStock = new javax.swing.JTextField();
+        lblStateTitle = new javax.swing.JLabel();
+        lblState = new javax.swing.JLabel();
+        btnNew = new javax.swing.JButton();
+        btnSave = new javax.swing.JButton();
+        btnUpdate = new javax.swing.JButton();
+        btnDeactivate = new javax.swing.JButton();
+        btnClose = new javax.swing.JButton();
+
+        setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
+        setTitle("Gestionar productos");
+
+        pnlHeader.setBackground(new java.awt.Color(31, 58, 95));
+        lblTitle.setFont(new java.awt.Font("Segoe UI", 1, 20)); // NOI18N
+        lblTitle.setForeground(new java.awt.Color(255, 255, 255));
+        lblTitle.setText("Gestión de productos");
+
+        lblSubtitle.setFont(new java.awt.Font("Segoe UI", 0, 13)); // NOI18N
+        lblSubtitle.setForeground(new java.awt.Color(210, 222, 238));
+        lblSubtitle.setText("Registrar, buscar, actualizar y desactivar productos (product.json)");
+
+
+        javax.swing.GroupLayout pnlHeaderLayout = new javax.swing.GroupLayout(pnlHeader);
+        pnlHeader.setLayout(pnlHeaderLayout);
+        pnlHeaderLayout.setHorizontalGroup(
+            pnlHeaderLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(pnlHeaderLayout.createSequentialGroup()
+                .addGap(16, 16, 16)
+                .addComponent(lblTitle, javax.swing.GroupLayout.PREFERRED_SIZE, 600, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 564, Short.MAX_VALUE))
+            .addGroup(pnlHeaderLayout.createSequentialGroup()
+                .addGap(16, 16, 16)
+                .addComponent(lblSubtitle, javax.swing.GroupLayout.PREFERRED_SIZE, 900, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 264, Short.MAX_VALUE))
+        );
+        pnlHeaderLayout.setVerticalGroup(
+            pnlHeaderLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(pnlHeaderLayout.createSequentialGroup()
+                .addGap(6, 6, 6)
+                .addComponent(lblTitle, javax.swing.GroupLayout.PREFERRED_SIZE, 30, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 28, Short.MAX_VALUE))
+            .addGroup(pnlHeaderLayout.createSequentialGroup()
+                .addGap(36, 36, 36)
+                .addComponent(lblSubtitle, javax.swing.GroupLayout.PREFERRED_SIZE, 20, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 8, Short.MAX_VALUE))
+        );
+
+        pnlAccent.setBackground(new java.awt.Color(242, 169, 0));
+
+        javax.swing.GroupLayout pnlAccentLayout = new javax.swing.GroupLayout(pnlAccent);
+        pnlAccent.setLayout(pnlAccentLayout);
+        pnlAccentLayout.setHorizontalGroup(
+            pnlAccentLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGap(0, 1180, Short.MAX_VALUE)
+        );
+        pnlAccentLayout.setVerticalGroup(
+            pnlAccentLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGap(0, 4, Short.MAX_VALUE)
+        );
+
+        lblSearch.setText("Código, nombre o marca:");
+
+        txtSearch.setText("");
+        txtSearch.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                txtSearchActionPerformed(evt);
+            }
+        });
+
+
+        chkInactive.setText("Incluir inactivos");
+
+        btnSearch.setBackground(new java.awt.Color(52, 92, 140));
+        btnSearch.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        btnSearch.setForeground(new java.awt.Color(255, 255, 255));
+        btnSearch.setText("Buscar");
+        btnSearch.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnSearchActionPerformed(evt);
+            }
+        });
+
+        btnShowAll.setText("Mostrar todos");
+        btnShowAll.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnShowAllActionPerformed(evt);
+            }
+        });
+
+        tblProducts.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+
+            },
+            new String [] {
+                "Código", "Nombre", "Categoría", "Stock", "Unidad", "Precio", "Ubicación", "Margen %", "Estado"
+            }
+        ) {
+            boolean[] canEdit = new boolean [] {
+                false, false, false, false, false, false, false, false, false
+            };
+
+            public boolean isCellEditable(int rowIndex, int columnIndex) {
+                return canEdit [columnIndex];
+            }
+        });
+
+        scrProducts.setViewportView(tblProducts);
+
+        lblLegend.setForeground(new java.awt.Color(192, 57, 43));
+        lblLegend.setText("Filas en rojo: stock igual o menor al mínimo.");
+
+        lblProductData.setFont(new java.awt.Font("Segoe UI", 1, 13)); // NOI18N
+        lblProductData.setForeground(new java.awt.Color(31, 58, 95));
+        lblProductData.setText("Datos del producto");
+
+        lblCode.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        lblCode.setText("Código:");
+
+        txtCode.setText("");
+
+        lblName.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        lblName.setText("Nombre:");
+
+        txtName.setText("");
+
+        lblDescription.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        lblDescription.setText("Descripción:");
+
+        txtDescription.setText("");
+
+        lblCategory.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        lblCategory.setText("Categoría:");
+
+
+        lblBrand.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        lblBrand.setText("Marca:");
+
+        txtBrand.setText("");
+
+        lblUnit.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        lblUnit.setText("Unidad:");
+
+
+        lblLocation.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        lblLocation.setText("Ubicación:");
+
+        txtLocation.setText("");
+
+        lblPurchaseCost.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        lblPurchaseCost.setText("Costo compra $:");
+
+        txtPurchaseCost.setText("");
+
+        lblSalePrice.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        lblSalePrice.setText("Precio venta $:");
+
+        txtSalePrice.setText("");
+
+        lblMinimumStock.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        lblMinimumStock.setText("Stock mínimo:");
+
+        txtMinimumStock.setText("");
+
+        lblInitialStock.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        lblInitialStock.setText("Stock (inicial):");
+
+        txtInitialStock.setText("");
+
+        lblStateTitle.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        lblStateTitle.setText("Estado:");
+
+        lblState.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        lblState.setForeground(new java.awt.Color(31, 58, 95));
+        lblState.setText("Nuevo producto");
+
+        btnNew.setText("Nuevo");
+        btnNew.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnNewActionPerformed(evt);
+            }
+        });
+
+        btnSave.setBackground(new java.awt.Color(52, 92, 140));
+        btnSave.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        btnSave.setForeground(new java.awt.Color(255, 255, 255));
+        btnSave.setText("Guardar nuevo");
+        btnSave.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnSaveActionPerformed(evt);
+            }
+        });
+
+        btnUpdate.setText("Actualizar");
+        btnUpdate.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnUpdateActionPerformed(evt);
+            }
+        });
+
+        btnDeactivate.setBackground(new java.awt.Color(192, 57, 43));
+        btnDeactivate.setForeground(new java.awt.Color(255, 255, 255));
+        btnDeactivate.setText("Desactivar");
+        btnDeactivate.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnDeactivateActionPerformed(evt);
+            }
+        });
+
+        btnClose.setText("Cerrar");
+        btnClose.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnCloseActionPerformed(evt);
+            }
+        });
+
+        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
+        getContentPane().setLayout(layout);
+        layout.setHorizontalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(layout.createSequentialGroup()
+                .addComponent(pnlHeader, javax.swing.GroupLayout.PREFERRED_SIZE, 1180, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 0, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addComponent(pnlAccent, javax.swing.GroupLayout.PREFERRED_SIZE, 1180, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 0, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(12, 12, 12)
+                .addComponent(lblSearch, javax.swing.GroupLayout.PREFERRED_SIZE, 145, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 1023, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(160, 160, 160)
+                .addComponent(txtSearch, javax.swing.GroupLayout.PREFERRED_SIZE, 160, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 860, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(325, 325, 325)
+                .addComponent(cmbSearchCategory, javax.swing.GroupLayout.PREFERRED_SIZE, 160, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 695, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(490, 490, 490)
+                .addComponent(chkInactive, javax.swing.GroupLayout.PREFERRED_SIZE, 122, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 568, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(615, 615, 615)
+                .addComponent(btnSearch, javax.swing.GroupLayout.PREFERRED_SIZE, 80, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 485, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(700, 700, 700)
+                .addComponent(btnShowAll, javax.swing.GroupLayout.PREFERRED_SIZE, 112, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 368, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(12, 12, 12)
+                .addComponent(scrProducts, javax.swing.GroupLayout.PREFERRED_SIZE, 800, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 368, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(12, 12, 12)
+                .addComponent(lblLegend, javax.swing.GroupLayout.PREFERRED_SIZE, 400, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 768, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(830, 830, 830)
+                .addComponent(lblProductData, javax.swing.GroupLayout.PREFERRED_SIZE, 300, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 50, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(830, 830, 830)
+                .addComponent(lblCode, javax.swing.GroupLayout.PREFERRED_SIZE, 112, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 238, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(945, 945, 945)
+                .addComponent(txtCode, javax.swing.GroupLayout.PREFERRED_SIZE, 223, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 12, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(830, 830, 830)
+                .addComponent(lblName, javax.swing.GroupLayout.PREFERRED_SIZE, 112, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 238, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(945, 945, 945)
+                .addComponent(txtName, javax.swing.GroupLayout.PREFERRED_SIZE, 223, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 12, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(830, 830, 830)
+                .addComponent(lblDescription, javax.swing.GroupLayout.PREFERRED_SIZE, 112, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 238, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(945, 945, 945)
+                .addComponent(txtDescription, javax.swing.GroupLayout.PREFERRED_SIZE, 223, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 12, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(830, 830, 830)
+                .addComponent(lblCategory, javax.swing.GroupLayout.PREFERRED_SIZE, 112, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 238, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(945, 945, 945)
+                .addComponent(cmbCategory, javax.swing.GroupLayout.PREFERRED_SIZE, 223, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 12, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(830, 830, 830)
+                .addComponent(lblBrand, javax.swing.GroupLayout.PREFERRED_SIZE, 112, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 238, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(945, 945, 945)
+                .addComponent(txtBrand, javax.swing.GroupLayout.PREFERRED_SIZE, 223, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 12, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(830, 830, 830)
+                .addComponent(lblUnit, javax.swing.GroupLayout.PREFERRED_SIZE, 112, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 238, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(945, 945, 945)
+                .addComponent(cmbUnit, javax.swing.GroupLayout.PREFERRED_SIZE, 223, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 12, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(830, 830, 830)
+                .addComponent(lblLocation, javax.swing.GroupLayout.PREFERRED_SIZE, 112, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 238, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(945, 945, 945)
+                .addComponent(txtLocation, javax.swing.GroupLayout.PREFERRED_SIZE, 223, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 12, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(830, 830, 830)
+                .addComponent(lblPurchaseCost, javax.swing.GroupLayout.PREFERRED_SIZE, 112, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 238, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(945, 945, 945)
+                .addComponent(txtPurchaseCost, javax.swing.GroupLayout.PREFERRED_SIZE, 223, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 12, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(830, 830, 830)
+                .addComponent(lblSalePrice, javax.swing.GroupLayout.PREFERRED_SIZE, 112, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 238, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(945, 945, 945)
+                .addComponent(txtSalePrice, javax.swing.GroupLayout.PREFERRED_SIZE, 223, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 12, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(830, 830, 830)
+                .addComponent(lblMinimumStock, javax.swing.GroupLayout.PREFERRED_SIZE, 112, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 238, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(945, 945, 945)
+                .addComponent(txtMinimumStock, javax.swing.GroupLayout.PREFERRED_SIZE, 223, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 12, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(830, 830, 830)
+                .addComponent(lblInitialStock, javax.swing.GroupLayout.PREFERRED_SIZE, 112, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 238, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(945, 945, 945)
+                .addComponent(txtInitialStock, javax.swing.GroupLayout.PREFERRED_SIZE, 223, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 12, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(830, 830, 830)
+                .addComponent(lblStateTitle, javax.swing.GroupLayout.PREFERRED_SIZE, 112, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 238, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(945, 945, 945)
+                .addComponent(lblState, javax.swing.GroupLayout.PREFERRED_SIZE, 223, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 12, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(830, 830, 830)
+                .addComponent(btnNew, javax.swing.GroupLayout.PREFERRED_SIZE, 165, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 185, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(1003, 1003, 1003)
+                .addComponent(btnSave, javax.swing.GroupLayout.PREFERRED_SIZE, 165, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 12, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(830, 830, 830)
+                .addComponent(btnUpdate, javax.swing.GroupLayout.PREFERRED_SIZE, 165, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 185, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(1003, 1003, 1003)
+                .addComponent(btnDeactivate, javax.swing.GroupLayout.PREFERRED_SIZE, 165, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 12, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(1078, 1078, 1078)
+                .addComponent(btnClose, javax.swing.GroupLayout.PREFERRED_SIZE, 90, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 12, Short.MAX_VALUE))
+        );
+        layout.setVerticalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(layout.createSequentialGroup()
+                .addComponent(pnlHeader, javax.swing.GroupLayout.PREFERRED_SIZE, 64, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 576, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(64, 64, 64)
+                .addComponent(pnlAccent, javax.swing.GroupLayout.PREFERRED_SIZE, 4, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 572, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(80, 80, 80)
+                .addComponent(lblSearch, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 534, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(80, 80, 80)
+                .addComponent(txtSearch, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 534, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(80, 80, 80)
+                .addComponent(cmbSearchCategory, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 534, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(80, 80, 80)
+                .addComponent(chkInactive, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 534, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(80, 80, 80)
+                .addComponent(btnSearch, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 534, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(80, 80, 80)
+                .addComponent(btnShowAll, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 534, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(114, 114, 114)
+                .addComponent(scrProducts, javax.swing.GroupLayout.PREFERRED_SIZE, 440, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 86, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(560, 560, 560)
+                .addComponent(lblLegend, javax.swing.GroupLayout.PREFERRED_SIZE, 20, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 60, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(80, 80, 80)
+                .addComponent(lblProductData, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 534, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(114, 114, 114)
+                .addComponent(lblCode, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 500, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(114, 114, 114)
+                .addComponent(txtCode, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 500, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(148, 148, 148)
+                .addComponent(lblName, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 466, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(148, 148, 148)
+                .addComponent(txtName, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 466, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(182, 182, 182)
+                .addComponent(lblDescription, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 432, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(182, 182, 182)
+                .addComponent(txtDescription, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 432, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(216, 216, 216)
+                .addComponent(lblCategory, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 398, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(216, 216, 216)
+                .addComponent(cmbCategory, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 398, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(250, 250, 250)
+                .addComponent(lblBrand, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 364, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(250, 250, 250)
+                .addComponent(txtBrand, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 364, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(284, 284, 284)
+                .addComponent(lblUnit, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 330, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(284, 284, 284)
+                .addComponent(cmbUnit, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 330, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(318, 318, 318)
+                .addComponent(lblLocation, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 296, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(318, 318, 318)
+                .addComponent(txtLocation, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 296, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(352, 352, 352)
+                .addComponent(lblPurchaseCost, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 262, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(352, 352, 352)
+                .addComponent(txtPurchaseCost, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 262, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(386, 386, 386)
+                .addComponent(lblSalePrice, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 228, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(386, 386, 386)
+                .addComponent(txtSalePrice, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 228, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(420, 420, 420)
+                .addComponent(lblMinimumStock, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 194, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(420, 420, 420)
+                .addComponent(txtMinimumStock, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 194, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(454, 454, 454)
+                .addComponent(lblInitialStock, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 160, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(454, 454, 454)
+                .addComponent(txtInitialStock, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 160, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(488, 488, 488)
+                .addComponent(lblStateTitle, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 126, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(488, 488, 488)
+                .addComponent(lblState, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 126, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(526, 526, 526)
+                .addComponent(btnNew, javax.swing.GroupLayout.PREFERRED_SIZE, 30, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 84, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(526, 526, 526)
+                .addComponent(btnSave, javax.swing.GroupLayout.PREFERRED_SIZE, 30, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 84, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(562, 562, 562)
+                .addComponent(btnUpdate, javax.swing.GroupLayout.PREFERRED_SIZE, 30, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 48, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(562, 562, 562)
+                .addComponent(btnDeactivate, javax.swing.GroupLayout.PREFERRED_SIZE, 30, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 48, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(602, 602, 602)
+                .addComponent(btnClose, javax.swing.GroupLayout.PREFERRED_SIZE, 28, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 10, Short.MAX_VALUE))
+        );
+
+        pack();
+        setLocationRelativeTo(null);
+    }// </editor-fold>//GEN-END:initComponents
+
+    private void txtSearchActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtSearchActionPerformed
+        searchProducts();
+    }//GEN-LAST:event_txtSearchActionPerformed
+
+    private void btnSearchActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSearchActionPerformed
+        searchProducts();
+    }//GEN-LAST:event_btnSearchActionPerformed
+
+    private void btnShowAllActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnShowAllActionPerformed
+        showAllProducts();
+    }//GEN-LAST:event_btnShowAllActionPerformed
+
+    private void btnNewActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnNewActionPerformed
+        clearForm();
+    }//GEN-LAST:event_btnNewActionPerformed
+
+    private void btnSaveActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSaveActionPerformed
+        saveNewProduct();
+    }//GEN-LAST:event_btnSaveActionPerformed
+
+    private void btnUpdateActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnUpdateActionPerformed
+        updateProduct();
+    }//GEN-LAST:event_btnUpdateActionPerformed
+
+    private void btnDeactivateActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDeactivateActionPerformed
+        deactivateProduct();
+    }//GEN-LAST:event_btnDeactivateActionPerformed
+
+    private void btnCloseActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCloseActionPerformed
+        dispose();
+    }//GEN-LAST:event_btnCloseActionPerformed
+
+    /**
+     * Shows in red the products with low stock, and in gray the inactive ones.
+     */
+    private class LowStockRenderer extends DefaultTableCellRenderer {
+
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
+                boolean hasFocus, int row, int column) {
+            Component component = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row,
+                    column);
+            Product product = shownProducts.get(table.convertRowIndexToModel(row));
+            if (!isSelected) {
+                component.setBackground(product.isLowStock() && product.isActive()
+                        ? SwingSupport.LOW_STOCK_ROW : Color.WHITE);
+                component.setForeground(product.isActive() ? Color.BLACK : Color.GRAY);
+            }
+            return component;
+        }
+    }
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton btnClose;
+    private javax.swing.JButton btnDeactivate;
+    private javax.swing.JButton btnNew;
+    private javax.swing.JButton btnSave;
+    private javax.swing.JButton btnSearch;
+    private javax.swing.JButton btnShowAll;
+    private javax.swing.JButton btnUpdate;
+    private javax.swing.JCheckBox chkInactive;
+    private javax.swing.JComboBox<ec.edu.espe.provstock.model.Category> cmbCategory;
+    private javax.swing.JComboBox<ec.edu.espe.provstock.model.Category> cmbSearchCategory;
+    private javax.swing.JComboBox<ec.edu.espe.provstock.model.UnitOfMeasure> cmbUnit;
+    private javax.swing.JLabel lblBrand;
+    private javax.swing.JLabel lblCategory;
+    private javax.swing.JLabel lblCode;
+    private javax.swing.JLabel lblDescription;
+    private javax.swing.JLabel lblInitialStock;
+    private javax.swing.JLabel lblLegend;
+    private javax.swing.JLabel lblLocation;
+    private javax.swing.JLabel lblMinimumStock;
+    private javax.swing.JLabel lblName;
+    private javax.swing.JLabel lblProductData;
+    private javax.swing.JLabel lblPurchaseCost;
+    private javax.swing.JLabel lblSalePrice;
+    private javax.swing.JLabel lblSearch;
+    private javax.swing.JLabel lblState;
+    private javax.swing.JLabel lblStateTitle;
+    private javax.swing.JLabel lblSubtitle;
+    private javax.swing.JLabel lblTitle;
+    private javax.swing.JLabel lblUnit;
+    private javax.swing.JPanel pnlAccent;
+    private javax.swing.JPanel pnlHeader;
+    private javax.swing.JScrollPane scrProducts;
+    private javax.swing.JTable tblProducts;
+    private javax.swing.JTextField txtBrand;
+    private javax.swing.JTextField txtCode;
+    private javax.swing.JTextField txtDescription;
+    private javax.swing.JTextField txtInitialStock;
+    private javax.swing.JTextField txtLocation;
+    private javax.swing.JTextField txtMinimumStock;
+    private javax.swing.JTextField txtName;
+    private javax.swing.JTextField txtPurchaseCost;
+    private javax.swing.JTextField txtSalePrice;
+    private javax.swing.JTextField txtSearch;
+    // End of variables declaration//GEN-END:variables
+}

@@ -5,7 +5,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>ec.edu.espe</groupId>
     <artifactId>ProvStock</artifactId>
-    <version>0.7.0</version>
+    <version>0.7.1</version>
     <packaging>jar</packaging>
     <dependencies>
         <dependency>
@@ -41,7 +41,7 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.release>17</maven.compiler.release>
-        <exec.mainClass>ec.edu.espe.provstock.view.ProvStockApp</exec.mainClass>
+        <exec.mainClass>ec.edu.espe.provstock.view.ProvStockSplashScreen</exec.mainClass>
     </properties>
     <build>
         <plugins>
@@ -50,7 +50,7 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.2.5</version>
             </plugin>
-            <!-- Creates target/ProvStock-0.7.0.jar with Gson inside, so it runs with: java -jar target/ProvStock-0.7.0.jar -->
+            <!-- Creates target/ProvStock-0.7.1.jar with Gson inside, so it runs with: java -jar target/ProvStock-0.7.1.jar -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-shade-plugin</artifactId>
@@ -65,7 +65,7 @@
                             <createDependencyReducedPom>false</createDependencyReducedPom>
                             <transformers>
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
-                                    <mainClass>ec.edu.espe.provstock.view.ProvStockApp</mainClass>
+                                    <mainClass>ec.edu.espe.provstock.view.ProvStockSplashScreen</mainClass>
                                 </transformer>
                             </transformers>
                         </configuration>

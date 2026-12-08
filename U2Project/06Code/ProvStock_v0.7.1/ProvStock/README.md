@@ -1,6 +1,6 @@
 # ProvStock
 
-**ProvStock** is a sales and inventory management system for **Prov&Tec**, an Ecuadorian company that sells electrical materials. It replaces the manual management of the business (paper sales slips, order forms, and basic spreadsheets) with a Java console application that centralizes customers, products, suppliers, sales, and purchases, updates the stock automatically, controls access with three user roles, warns when a product reaches its minimum stock, and generates reports for the owner.
+**ProvStock** is a sales and inventory management system for **Prov&Tec**, an Ecuadorian company that sells electrical materials. It replaces the manual management of the business (paper sales slips, order forms, and basic spreadsheets) with a Java application that centralizes customers, products, suppliers, sales, and purchases, updates the stock automatically, controls access with three user roles, warns when a product reaches its minimum stock, and generates reports for the owner.
 
 | | |
 |---|---|
@@ -10,7 +10,7 @@
 | **Course** | Object-Oriented Programming |
 | **NRC** | 36862 |
 | **Instructor** | Edison Lascano, PhD |
-| **Current version** | 0.7.0 |
+| **Current version** | 0.7.1 |
 
 ## Features
 
@@ -23,6 +23,7 @@
 - **RF07 Sales history:** view and filter all sales, including voided ones.
 - **RF08 Stock alerts:** products at or below their minimum stock.
 - **RF09 Reports:** sales, inventory, purchases, and slow-moving products, exported to CSV.
+- **Graphical interface (Swing, NetBeans JFrame Forms):** splash screen, login, main window with menus by role, and the CRUD of products. The rest of the options are still used from the console.
 
 ## Requirements
 
@@ -35,12 +36,15 @@
 # Compile
 mvn clean compile
 
-# Run (main class: ec.edu.espe.provstock.view.ProvStockApp)
+# Run the graphical interface (main class: ec.edu.espe.provstock.view.ProvStockSplashScreen)
+mvn exec:java
+
+# Run the console application
 mvn exec:java -Dexec.mainClass=ec.edu.espe.provstock.view.ProvStockApp
 
 # Or build an executable JAR (Gson included) and run it
 mvn clean package -DskipTests
-java -jar target/ProvStock-0.7.0.jar
+java -jar target/ProvStock-0.7.1.jar
 ```
 
 The first time the program runs, it creates the folder `data/` with sample data. The data is saved in JSON files after every menu option, and the reports are saved as CSV files in the folder `reports/`.
@@ -51,7 +55,7 @@ The first time the program runs, it creates the folder `data/` with sample data.
 mvn test
 ```
 
-The project has **103 JUnit 5 tests**. As requested by the instructor, **36 tests fail on purpose**: their expected value was changed and they are marked with the comment `//this test fails on purpose`. The expected result is **67 passed and 36 failed**. For this reason, `mvn package` must be run with `-DskipTests`.
+The project has **158 JUnit 5 tests**. As requested by the instructor, **55 tests fail on purpose**: their expected value was changed and they are marked with the comment `//this test fails on purpose`. The expected result is **103 passed and 55 failed**. For this reason, `mvn package` must be run with `-DskipTests`.
 
 ### Test Users
 
@@ -105,5 +109,6 @@ The project follows [Semantic Versioning](https://semver.org/). The project docu
 | 0.5.0 | 2026-10-22 | Team ByteWorks | Andrés Pachacama, Carlos Parra, Matias Paucar | Data persistence in CSV files (FileManager) and JUnit 5 unit tests (ProvStock 1.2). |
 | 0.6.0 | 2026-10-25 | Team ByteWorks | Andrés Pachacama, Carlos Parra, Matias Paucar | Fixes and improvements: optional supplier invoice number, unit cost greater than 0, warehouse location column, stock alert counter in the main menu, customer search by ID or name, inventory filter, and new unit tests (ProvStock 1.3). |
 | 0.7.0 | 2026-10-26 | Team ByteWorks | Andrés Pachacama, Carlos Parra, Matias Paucar | Data saved in JSON files, one per class, with Gson; reports exported to CSV instead of PDF; clean code: ProductInfo, SaleFilter, CsvReportExporter, console menu divided by module, and error messages that start with "Error:" (ProvStock 1.4). |
+| 0.7.1 | 2026-12-02 | Team ByteWorks | Andrés Pachacama, Carlos Parra, Matias Paucar | First part of the graphical interface with Swing: splash screen, login (SHA-256 hash with salt, 3 attempts), main window with menus by role, and the CRUD of products (create, read all, find, update, and deactivate). |
 
 Version 0.1.0 was built from the class diagram of homework 06 (October 14, 2026) and the Product Backlog (October 7, 2026).
