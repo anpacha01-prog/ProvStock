@@ -53,6 +53,7 @@ public class FrmProducts extends javax.swing.JFrame {
         this.canManage = accessManager.checkPermission(Role.MANAGE_PRODUCTS);
         this.productRepository = context.getProductRepository();
         initComponents();
+        SwingSupport.applyStyle(getContentPane());
         prepareComponents();
         loadTable(findProducts("", null, false));
         clearForm();
@@ -160,6 +161,7 @@ public class FrmProducts extends javax.swing.JFrame {
     }
 
     private void loadTable(List<Product> products) {
+        SwingSupport.clearSelection(tblProducts);
         shownProducts.clear();
         shownProducts.addAll(products);
         DefaultTableModel model = (DefaultTableModel) tblProducts.getModel();
@@ -373,13 +375,13 @@ public class FrmProducts extends javax.swing.JFrame {
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setTitle("Gestionar productos");
 
-        pnlHeader.setBackground(new java.awt.Color(31, 58, 95));
-        lblTitle.setFont(new java.awt.Font("Segoe UI", 1, 20)); // NOI18N
+        pnlHeader.setBackground(new java.awt.Color(17, 17, 17));
+        lblTitle.setFont(new java.awt.Font("Space Grotesk", 1, 20)); // NOI18N
         lblTitle.setForeground(new java.awt.Color(255, 255, 255));
         lblTitle.setText("Gestión de productos");
 
-        lblSubtitle.setFont(new java.awt.Font("Segoe UI", 0, 13)); // NOI18N
-        lblSubtitle.setForeground(new java.awt.Color(210, 222, 238));
+        lblSubtitle.setFont(new java.awt.Font("Inter", 0, 13)); // NOI18N
+        lblSubtitle.setForeground(new java.awt.Color(196, 196, 196));
         lblSubtitle.setText("Registrar, buscar, actualizar y desactivar productos (product.json)");
 
 
@@ -408,7 +410,7 @@ public class FrmProducts extends javax.swing.JFrame {
                 .addGap(0, 8, Short.MAX_VALUE))
         );
 
-        pnlAccent.setBackground(new java.awt.Color(242, 169, 0));
+        pnlAccent.setBackground(new java.awt.Color(234, 88, 12));
 
         javax.swing.GroupLayout pnlAccentLayout = new javax.swing.GroupLayout(pnlAccent);
         pnlAccent.setLayout(pnlAccentLayout);
@@ -433,8 +435,8 @@ public class FrmProducts extends javax.swing.JFrame {
 
         chkInactive.setText("Incluir inactivos");
 
-        btnSearch.setBackground(new java.awt.Color(52, 92, 140));
-        btnSearch.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        btnSearch.setBackground(new java.awt.Color(234, 88, 12));
+        btnSearch.setFont(new java.awt.Font("Inter", 1, 12)); // NOI18N
         btnSearch.setForeground(new java.awt.Color(255, 255, 255));
         btnSearch.setText("Buscar");
         btnSearch.addActionListener(new java.awt.event.ActionListener() {
@@ -469,71 +471,71 @@ public class FrmProducts extends javax.swing.JFrame {
 
         scrProducts.setViewportView(tblProducts);
 
-        lblLegend.setForeground(new java.awt.Color(192, 57, 43));
-        lblLegend.setText("Filas en rojo: stock igual o menor al mínimo.");
+        lblLegend.setForeground(new java.awt.Color(202, 138, 4));
+        lblLegend.setText("Filas en ocre: stock igual o menor al mínimo.");
 
-        lblProductData.setFont(new java.awt.Font("Segoe UI", 1, 13)); // NOI18N
-        lblProductData.setForeground(new java.awt.Color(31, 58, 95));
+        lblProductData.setFont(new java.awt.Font("Inter", 1, 13)); // NOI18N
+        lblProductData.setForeground(new java.awt.Color(17, 17, 17));
         lblProductData.setText("Datos del producto");
 
-        lblCode.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        lblCode.setFont(new java.awt.Font("Inter", 1, 12)); // NOI18N
         lblCode.setText("Código:");
 
         txtCode.setText("");
 
-        lblName.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        lblName.setFont(new java.awt.Font("Inter", 1, 12)); // NOI18N
         lblName.setText("Nombre:");
 
         txtName.setText("");
 
-        lblDescription.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        lblDescription.setFont(new java.awt.Font("Inter", 1, 12)); // NOI18N
         lblDescription.setText("Descripción:");
 
         txtDescription.setText("");
 
-        lblCategory.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        lblCategory.setFont(new java.awt.Font("Inter", 1, 12)); // NOI18N
         lblCategory.setText("Categoría:");
 
 
-        lblBrand.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        lblBrand.setFont(new java.awt.Font("Inter", 1, 12)); // NOI18N
         lblBrand.setText("Marca:");
 
         txtBrand.setText("");
 
-        lblUnit.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        lblUnit.setFont(new java.awt.Font("Inter", 1, 12)); // NOI18N
         lblUnit.setText("Unidad:");
 
 
-        lblLocation.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        lblLocation.setFont(new java.awt.Font("Inter", 1, 12)); // NOI18N
         lblLocation.setText("Ubicación:");
 
         txtLocation.setText("");
 
-        lblPurchaseCost.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        lblPurchaseCost.setFont(new java.awt.Font("Inter", 1, 12)); // NOI18N
         lblPurchaseCost.setText("Costo compra $:");
 
         txtPurchaseCost.setText("");
 
-        lblSalePrice.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        lblSalePrice.setFont(new java.awt.Font("Inter", 1, 12)); // NOI18N
         lblSalePrice.setText("Precio venta $:");
 
         txtSalePrice.setText("");
 
-        lblMinimumStock.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        lblMinimumStock.setFont(new java.awt.Font("Inter", 1, 12)); // NOI18N
         lblMinimumStock.setText("Stock mínimo:");
 
         txtMinimumStock.setText("");
 
-        lblInitialStock.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        lblInitialStock.setFont(new java.awt.Font("Inter", 1, 12)); // NOI18N
         lblInitialStock.setText("Stock (inicial):");
 
         txtInitialStock.setText("");
 
-        lblStateTitle.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        lblStateTitle.setFont(new java.awt.Font("Inter", 1, 12)); // NOI18N
         lblStateTitle.setText("Estado:");
 
-        lblState.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
-        lblState.setForeground(new java.awt.Color(31, 58, 95));
+        lblState.setFont(new java.awt.Font("Inter", 1, 12)); // NOI18N
+        lblState.setForeground(new java.awt.Color(17, 17, 17));
         lblState.setText("Nuevo producto");
 
         btnNew.setText("Nuevo");
@@ -543,8 +545,8 @@ public class FrmProducts extends javax.swing.JFrame {
             }
         });
 
-        btnSave.setBackground(new java.awt.Color(52, 92, 140));
-        btnSave.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        btnSave.setBackground(new java.awt.Color(234, 88, 12));
+        btnSave.setFont(new java.awt.Font("Inter", 1, 12)); // NOI18N
         btnSave.setForeground(new java.awt.Color(255, 255, 255));
         btnSave.setText("Guardar nuevo");
         btnSave.addActionListener(new java.awt.event.ActionListener() {
@@ -560,7 +562,7 @@ public class FrmProducts extends javax.swing.JFrame {
             }
         });
 
-        btnDeactivate.setBackground(new java.awt.Color(192, 57, 43));
+        btnDeactivate.setBackground(new java.awt.Color(185, 28, 28));
         btnDeactivate.setForeground(new java.awt.Color(255, 255, 255));
         btnDeactivate.setText("Desactivar");
         btnDeactivate.addActionListener(new java.awt.event.ActionListener() {
@@ -939,7 +941,8 @@ public class FrmProducts extends javax.swing.JFrame {
     }//GEN-LAST:event_btnCloseActionPerformed
 
     /**
-     * Shows in red the products with low stock, and in gray the inactive ones.
+     * Codes, stock, prices and margin in JetBrains Mono (numbers to the right); the products
+     * with low stock in a light ocher row, and the inactive ones in gray.
      */
     private class LowStockRenderer extends DefaultTableCellRenderer {
 
@@ -948,11 +951,18 @@ public class FrmProducts extends javax.swing.JFrame {
                 boolean hasFocus, int row, int column) {
             Component component = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row,
                     column);
+            int modelColumn = table.convertColumnIndexToModel(column);
+            boolean mono = modelColumn == 0 || modelColumn == 3 || modelColumn == 5 || modelColumn == 7;
+            component.setFont(mono ? SwingSupport.MONOSPACED_FONT : table.getFont());
+            setHorizontalAlignment(modelColumn == 3 || modelColumn == 5 || modelColumn == 7 ? RIGHT : LEFT);
             Product product = shownProducts.get(table.convertRowIndexToModel(row));
             if (!isSelected) {
                 component.setBackground(product.isLowStock() && product.isActive()
                         ? SwingSupport.LOW_STOCK_ROW : Color.WHITE);
-                component.setForeground(product.isActive() ? Color.BLACK : Color.GRAY);
+                component.setForeground(product.isActive() ? SwingSupport.INK : SwingSupport.LINE);
+                if (modelColumn == 8) {
+                    component.setForeground(product.isActive() ? SwingSupport.SUCCESS : SwingSupport.DANGER);
+                }
             }
             return component;
         }

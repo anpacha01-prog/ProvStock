@@ -4,6 +4,25 @@ All notable changes to ProvStock are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows [Semantic Versioning](https://semver.org/). The internal version numbers used in the project documents (ProvStock 1.2, 1.3, and 1.4) are shown next to the matching versions.
 
+## 0.7.3 – 2026-12-03 (business logic: register sale; menus; new visual style)
+
+Authors: Andrés Pachacama, Carlos Parra, Matias Paucar
+
+### Added
+
+- `FrmSale` (JFrame Form): UC-08 Register sale. 1) customer: Consumidor Final, search by cédula/RUC, or a new customer in the middle of the sale; 2) products: search, quantity, stock check, whole quantities for UNIT, ROLL and BOX, the same product adds its quantities; 3) detail with subtotal, VAT (BigDecimal, HALF_UP) and total; 4) payment method and confirmation: the stock goes down (one stock movement per product) and low stock is warned. Saved in MongoDB (`sale`, `saleDetail`, `stockMovement`) and in the JSON backup.
+- `FrmNewCustomer` (JFrame Form): registers a customer from the sale (UC-08 alternative flow 2a); the customer is chosen for the sale.
+- `CubeDrawing`: draws the logo, an isometric cube of orange blocks. `LogoIcon` uses it.
+- Fonts inside the program (`src/main/resources/fonts`, SIL Open Font License): Space Grotesk (titles), Inter (menus, forms, tables) and JetBrains Mono (codes, quantities and prices).
+- `SalesManager.getNextSaleNumber()`, shown in the title of the sale.
+
+### Changed
+
+- New visual style "Braun / Teenage Engineering": stone gray `#EAEAEA`, white `#FFFFFF`, technical gray `#C4C4C4`, carbon black `#111111` and signal orange `#EA580C`; green `#15803D`, ocher `#CA8A04` and red `#B91C1C` for the state of the stock; petrol green `#0F766E` for the database. Flat buttons (`SwingSupport.applyStyle`).
+- `ProvStockSplashScreen`: the cube builds itself block by block while the data is loaded; no progress bar and no button; after at least 5 seconds the login opens by itself.
+- `FrmProvStock`: only menus (no shortcut buttons), with the same organization as the console: ProvStock, Productos, Clientes, Ventas, Inventario, Compras, Reportes, Usuarios and Ayuda. Each role sees only its options; the options whose window is not ready yet are shown disabled. Keyboard shortcuts Ctrl+N (register sale), Ctrl+P (products), Ctrl+Q (exit). Status bar with the user, the role and the database. *Actualizar tasa de IVA* and *Crear copia de seguridad* work from the menu.
+- `SalesManager.registerSale()`: the number of the sale is given after the stock is taken out, so a sale that could not be registered never keeps a number.
+
 ## 0.7.2 – 2026-12-02 (connection to MongoDB Atlas)
 
 Authors: Andrés Pachacama, Carlos Parra, Matias Paucar

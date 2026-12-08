@@ -40,18 +40,38 @@ import javax.swing.table.DefaultTableModel;
  */
 public final class SwingSupport {
 
-    public static final String VERSION = "0.7.2";
-    public static final Color PRIMARY = new Color(31, 58, 95);
-    public static final Color PRIMARY_LIGHT = new Color(52, 92, 140);
-    public static final Color ACCENT = new Color(242, 169, 0);
-    public static final Color BACKGROUND = new Color(244, 246, 249);
-    public static final Color DANGER = new Color(192, 57, 43);
-    public static final Color SUCCESS = new Color(39, 130, 80);
-    public static final Color LOW_STOCK_ROW = new Color(255, 225, 225);
-    public static final Font TITLE_FONT = new Font("SansSerif", Font.BOLD, 20);
-    public static final Font SUBTITLE_FONT = new Font("SansSerif", Font.PLAIN, 13);
-    public static final Font LABEL_FONT = new Font("SansSerif", Font.BOLD, 12);
-    public static final Font MONOSPACED_FONT = new Font(Font.MONOSPACED, Font.PLAIN, 12);
+    public static final String VERSION = "0.7.3";
+
+    // Palette "Braun / Teenage Engineering": stone gray, carbon black and signal orange
+    public static final Color BACKGROUND = new Color(0xEA, 0xEA, 0xEA);   //stone gray: background of the windows
+    public static final Color SURFACE = Color.WHITE;                      //tables and forms
+    public static final Color LINE = new Color(0xC4, 0xC4, 0xC4);         //technical gray: borders, inactive labels
+    public static final Color INK = new Color(0x11, 0x11, 0x11);          //carbon black: titles, text, title bars
+    public static final Color MUTED = new Color(0x52, 0x52, 0x52);        //secondary text
+    public static final Color ACCENT = new Color(0xEA, 0x58, 0x0C);       //signal orange: main buttons, selection
+    public static final Color TEAL = new Color(0x0F, 0x76, 0x6E);         //petrol green: charts, database connected
+    public static final Color SUCCESS = new Color(0x15, 0x80, 0x3D);      //industrial green: stock available
+    public static final Color WARNING = new Color(0xCA, 0x8A, 0x04);      //technical ocher: low stock
+    public static final Color DANGER = new Color(0xB9, 0x1C, 0x1C);       //alarm red: out of stock, deactivate
+    public static final Color LOW_STOCK_ROW = new Color(0xFB, 0xF1, 0xD9); //light ocher row
+    //names used by the windows of version 0.7: the dark color is now carbon black and the strong one orange
+    public static final Color PRIMARY = INK;
+    public static final Color PRIMARY_LIGHT = ACCENT;
+
+    // Fonts: Space Grotesk (titles), Inter (menus, forms, tables), JetBrains Mono (codes, quantities, prices)
+    public static final String TITLE_FAMILY = "Space Grotesk";
+    public static final String TEXT_FAMILY = "Inter";
+    public static final String MONO_FAMILY = "JetBrains Mono";
+
+    static {
+        registerFonts();
+    }
+
+    public static final Font TITLE_FONT = new Font(TITLE_FAMILY, Font.BOLD, 20);
+    public static final Font SUBTITLE_FONT = new Font(TEXT_FAMILY, Font.PLAIN, 13);
+    public static final Font LABEL_FONT = new Font(TEXT_FAMILY, Font.BOLD, 12);
+    public static final Font TEXT_FONT = new Font(TEXT_FAMILY, Font.PLAIN, 13);
+    public static final Font MONOSPACED_FONT = new Font(MONO_FAMILY, Font.PLAIN, 12);
 
     //UI-07: the dates are written as dd/mm/aaaa
     private static final DateTimeFormatter DATE_INPUT = DateTimeFormatter.ofPattern("dd/MM/uuuu")
@@ -61,7 +81,26 @@ public final class SwingSupport {
     }
 
     /**
-     * Nimbus look and feel, the same used in class (ContactsBook).
+     * The fonts are inside the program (folder resources/fonts), so they look the same on any
+     * computer, even if they are not installed. Fonts with the SIL Open Font License.
+     */
+    private static void registerFonts() {
+        java.awt.GraphicsEnvironment environment = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment();
+        for (String file : new String[]{"Inter-Regular.ttf", "Inter-Bold.ttf", "SpaceGrotesk-Bold.ttf",
+            "JetBrainsMono-Regular.ttf", "JetBrainsMono-Bold.ttf"}) {
+            try (java.io.InputStream input = SwingSupport.class.getResourceAsStream("/fonts/" + file)) {
+                if (input != null) {
+                    environment.registerFont(Font.createFont(Font.TRUETYPE_FONT, input));
+                }
+            } catch (java.io.IOException | java.awt.FontFormatException e) {
+                //if a font can not be read, Java uses its default font
+            }
+        }
+    }
+
+    /**
+     * Nimbus look and feel, the same used in class (ContactsBook), with the colors and fonts of
+     * the palette.
      */
     public static void setLookAndFeel() {
         try {
@@ -74,9 +113,81 @@ public final class SwingSupport {
         } catch (ReflectiveOperationException | javax.swing.UnsupportedLookAndFeelException e) {
             //the default look and feel is used
         }
-        UIManager.put("nimbusBase", PRIMARY);
-        UIManager.put("nimbusFocus", ACCENT);
+        UIManager.put("nimbusBase", new Color(0x3A, 0x3A, 0x3A));
+        UIManager.put("nimbusBlueGrey", new Color(0xB4, 0xB4, 0xB4));
         UIManager.put("control", BACKGROUND);
+        UIManager.put("nimbusLightBackground", SURFACE);
+        UIManager.put("nimbusFocus", ACCENT);
+        UIManager.put("nimbusSelectionBackground", ACCENT);
+        UIManager.put("nimbusSelectedText", Color.WHITE);
+        UIManager.put("nimbusOrange", ACCENT);
+        UIManager.put("text", INK);
+        UIManager.put("info", SURFACE);
+        UIManager.put("defaultFont", new javax.swing.plaf.FontUIResource(TEXT_FONT));
+        UIManager.put("Table.font", new javax.swing.plaf.FontUIResource(TEXT_FAMILY, Font.PLAIN, 12));
+        UIManager.put("TableHeader.font", new javax.swing.plaf.FontUIResource(TEXT_FAMILY, Font.BOLD, 12));
+    }
+
+    /**
+     * Before the rows of a table are loaded again: no row selected and no "last row" remembered,
+     * so the sorter of the table does not point to a row that no longer exists.
+     */
+    public static void clearSelection(JTable table) {
+        ListSelectionModel selection = table.getSelectionModel();
+        selection.clearSelection();
+        selection.setAnchorSelectionIndex(-1);
+        selection.setLeadSelectionIndex(-1);
+    }
+
+    /**
+     * Flat buttons, in the style of the palette: the buttons with their own color in the GUI
+     * Builder (orange or red) are filled with that color; the others are white with a gray
+     * border. Each window calls it after initComponents(); the Design view keeps the Nimbus look.
+     */
+    public static void applyStyle(java.awt.Container root) {
+        for (Component component : root.getComponents()) {
+            if (component instanceof JButton) {
+                styleButton((JButton) component);
+            }
+            if (component instanceof java.awt.Container) {
+                applyStyle((java.awt.Container) component);
+            }
+        }
+    }
+
+    private static void styleButton(JButton button) {
+        Color background = button.getBackground();
+        boolean ownColor = background != null && !(background instanceof javax.swing.plaf.UIResource);
+        Color fill = ownColor ? background : SURFACE;
+        Color border = fill.equals(Color.WHITE) ? LINE : fill;
+        Color hover = ownColor && !fill.equals(Color.WHITE) ? fill.darker() : new Color(0xF2, 0xF2, 0xF2);
+        if (!ownColor) {
+            button.setForeground(INK);
+        }
+        button.setContentAreaFilled(false);
+        button.setOpaque(true);
+        button.setFocusPainted(false);
+        button.setBackground(fill);
+        button.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(border),
+                BorderFactory.createEmptyBorder(3, 10, 3, 10)));
+        button.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+        button.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseEntered(java.awt.event.MouseEvent evt) {
+                if (button.isEnabled()) {
+                    button.setBackground(hover);
+                }
+            }
+
+            @Override
+            public void mouseExited(java.awt.event.MouseEvent evt) {
+                button.setBackground(button.isEnabled() ? fill : BACKGROUND);
+            }
+        });
+        button.addPropertyChangeListener("enabled", evt -> button.setBackground(button.isEnabled() ? fill : BACKGROUND));
+        if (!button.isEnabled()) {
+            button.setBackground(BACKGROUND);
+        }
     }
 
     // =====================================================================

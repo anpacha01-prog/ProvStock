@@ -432,7 +432,7 @@
     <Container class="javax.swing.JPanel" name="pnlHeader">
       <Properties>
         <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-          <Color blue="5f" green="3a" red="1f" type="rgb"/>
+          <Color blue="11" green="11" red="11" type="rgb"/>
         </Property>
       </Properties>
 
@@ -470,7 +470,7 @@
         <Component class="javax.swing.JLabel" name="lblTitle">
           <Properties>
             <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-              <Font name="Segoe UI" size="20" style="1"/>
+              <Font name="Space Grotesk" size="20" style="1"/>
             </Property>
             <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
               <Color blue="ff" green="ff" red="ff" type="rgb"/>
@@ -481,10 +481,10 @@
         <Component class="javax.swing.JLabel" name="lblSubtitle">
           <Properties>
             <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-              <Font name="Segoe UI" size="13" style="0"/>
+              <Font name="Inter" size="13" style="0"/>
             </Property>
             <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color blue="ee" green="de" red="d2" type="rgb"/>
+              <Color blue="c4" green="c4" red="c4" type="rgb"/>
             </Property>
             <Property name="text" type="java.lang.String" value="Registrar, buscar, actualizar y desactivar productos (product.json)"/>
           </Properties>
@@ -494,7 +494,7 @@
     <Container class="javax.swing.JPanel" name="pnlAccent">
       <Properties>
         <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-          <Color blue="0" green="a9" red="f2" type="rgb"/>
+          <Color blue="c" green="58" red="ea" type="rgb"/>
         </Property>
       </Properties>
 
@@ -537,10 +537,10 @@
     <Component class="javax.swing.JButton" name="btnSearch">
       <Properties>
         <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-          <Color blue="8c" green="5c" red="34" type="rgb"/>
+          <Color blue="c" green="58" red="ea" type="rgb"/>
         </Property>
         <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-          <Font name="Segoe UI" size="12" style="1"/>
+          <Font name="Inter" size="12" style="1"/>
         </Property>
         <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
           <Color blue="ff" green="ff" red="ff" type="rgb"/>
@@ -588,18 +588,18 @@
     <Component class="javax.swing.JLabel" name="lblLegend">
       <Properties>
         <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-          <Color blue="2b" green="39" red="c0" type="rgb"/>
+          <Color blue="4" green="8a" red="ca" type="rgb"/>
         </Property>
-        <Property name="text" type="java.lang.String" value="Filas en rojo: stock igual o menor al mínimo."/>
+        <Property name="text" type="java.lang.String" value="Filas en ocre: stock igual o menor al mínimo."/>
       </Properties>
     </Component>
     <Component class="javax.swing.JLabel" name="lblProductData">
       <Properties>
         <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-          <Font name="Segoe UI" size="13" style="1"/>
+          <Font name="Inter" size="13" style="1"/>
         </Property>
         <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-          <Color blue="5f" green="3a" red="1f" type="rgb"/>
+          <Color blue="11" green="11" red="11" type="rgb"/>
         </Property>
         <Property name="text" type="java.lang.String" value="Datos del producto"/>
       </Properties>
@@ -607,7 +607,7 @@
     <Component class="javax.swing.JLabel" name="lblCode">
       <Properties>
         <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-          <Font name="Segoe UI" size="12" style="1"/>
+          <Font name="Inter" size="12" style="1"/>
         </Property>
         <Property name="text" type="java.lang.String" value="Código:"/>
       </Properties>
@@ -620,7 +620,7 @@
     <Component class="javax.swing.JLabel" name="lblName">
       <Properties>
         <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-          <Font name="Segoe UI" size="12" style="1"/>
+          <Font name="Inter" size="12" style="1"/>
         </Property>
         <Property name="text" type="java.lang.String" value="Nombre:"/>
       </Properties>
@@ -633,7 +633,7 @@
     <Component class="javax.swing.JLabel" name="lblDescription">
       <Properties>
         <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-          <Font name="Segoe UI" size="12" style="1"/>
+          <Font name="Inter" size="12" style="1"/>
         </Property>
         <Property name="text" type="java.lang.String" value="Descripción:"/>
       </Properties>
@@ -646,7 +646,7 @@
     <Component class="javax.swing.JLabel" name="lblCategory">
       <Properties>
         <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-          <Font name="Segoe UI" size="12" style="1"/>
+          <Font name="Inter" size="12" style="1"/>
         </Property>
         <Property name="text" type="java.lang.String" value="Categoría:"/>
       </Properties>
@@ -659,7 +659,7 @@
     <Component class="javax.swing.JLabel" name="lblBrand">
       <Properties>
         <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-          <Font name="Segoe UI" size="12" style="1"/>
+          <Font name="Inter" size="12" style="1"/>
         </Property>
         <Property name="text" type="java.lang.String" value="Marca:"/>
       </Properties>
@@ -672,7 +672,7 @@
     <Component class="javax.swing.JLabel" name="lblUnit">
       <Properties>
         <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-          <Font name="Segoe UI" size="12" style="1"/>
+          <Font name="Inter" size="12" style="1"/>
         </Property>
         <Property name="text" type="java.lang.String" value="Unidad:"/>
       </Properties>
@@ -685,7 +685,7 @@
     <Component class="javax.swing.JLabel" name="lblLocation">
       <Properties>
         <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-          <Font name="Segoe UI" size="12" style="1"/>
+          <Font name="Inter" size="12" style="1"/>
         </Property>
         <Property name="text" type="java.lang.String" value="Ubicación:"/>
       </Properties>
@@ -698,7 +698,7 @@
     <Component class="javax.swing.JLabel" name="lblPurchaseCost">
       <Properties>
         <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-          <Font name="Segoe UI" size="12" style="1"/>
+          <Font name="Inter" size="12" style="1"/>
         </Property>
         <Property name="text" type="java.lang.String" value="Costo compra $:"/>
       </Properties>
@@ -711,7 +711,7 @@
     <Component class="javax.swing.JLabel" name="lblSalePrice">
       <Properties>
         <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-          <Font name="Segoe UI" size="12" style="1"/>
+          <Font name="Inter" size="12" style="1"/>
         </Property>
         <Property name="text" type="java.lang.String" value="Precio venta $:"/>
       </Properties>
@@ -724,7 +724,7 @@
     <Component class="javax.swing.JLabel" name="lblMinimumStock">
       <Properties>
         <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-          <Font name="Segoe UI" size="12" style="1"/>
+          <Font name="Inter" size="12" style="1"/>
         </Property>
         <Property name="text" type="java.lang.String" value="Stock mínimo:"/>
       </Properties>
@@ -737,7 +737,7 @@
     <Component class="javax.swing.JLabel" name="lblInitialStock">
       <Properties>
         <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-          <Font name="Segoe UI" size="12" style="1"/>
+          <Font name="Inter" size="12" style="1"/>
         </Property>
         <Property name="text" type="java.lang.String" value="Stock (inicial):"/>
       </Properties>
@@ -750,7 +750,7 @@
     <Component class="javax.swing.JLabel" name="lblStateTitle">
       <Properties>
         <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-          <Font name="Segoe UI" size="12" style="1"/>
+          <Font name="Inter" size="12" style="1"/>
         </Property>
         <Property name="text" type="java.lang.String" value="Estado:"/>
       </Properties>
@@ -758,10 +758,10 @@
     <Component class="javax.swing.JLabel" name="lblState">
       <Properties>
         <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-          <Font name="Segoe UI" size="12" style="1"/>
+          <Font name="Inter" size="12" style="1"/>
         </Property>
         <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-          <Color blue="5f" green="3a" red="1f" type="rgb"/>
+          <Color blue="11" green="11" red="11" type="rgb"/>
         </Property>
         <Property name="text" type="java.lang.String" value="Nuevo producto"/>
       </Properties>
@@ -777,10 +777,10 @@
     <Component class="javax.swing.JButton" name="btnSave">
       <Properties>
         <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-          <Color blue="8c" green="5c" red="34" type="rgb"/>
+          <Color blue="c" green="58" red="ea" type="rgb"/>
         </Property>
         <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-          <Font name="Segoe UI" size="12" style="1"/>
+          <Font name="Inter" size="12" style="1"/>
         </Property>
         <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
           <Color blue="ff" green="ff" red="ff" type="rgb"/>
@@ -802,7 +802,7 @@
     <Component class="javax.swing.JButton" name="btnDeactivate">
       <Properties>
         <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-          <Color blue="2b" green="39" red="c0" type="rgb"/>
+          <Color blue="1c" green="1c" red="b9" type="rgb"/>
         </Property>
         <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
           <Color blue="ff" green="ff" red="ff" type="rgb"/>

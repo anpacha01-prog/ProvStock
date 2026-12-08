@@ -22,6 +22,7 @@ public class FrmLogin extends javax.swing.JFrame {
     public FrmLogin(AppContext context) {
         this.context = context;
         initComponents();
+        SwingSupport.applyStyle(getContentPane());
         lblLogo.setIcon(new LogoIcon(48));
         lblLogo.setIconTextGap(12);
         getRootPane().setDefaultButton(btnLogin);
@@ -86,14 +87,14 @@ public class FrmLogin extends javax.swing.JFrame {
         setTitle("ProvStock - Iniciar sesión");
         setResizable(false);
 
-        pnlHeader.setBackground(new java.awt.Color(31, 58, 95));
-        lblLogo.setFont(new java.awt.Font("Segoe UI", 1, 30)); // NOI18N
+        pnlHeader.setBackground(new java.awt.Color(17, 17, 17));
+        lblLogo.setFont(new java.awt.Font("Space Grotesk", 1, 30)); // NOI18N
         lblLogo.setForeground(new java.awt.Color(255, 255, 255));
         lblLogo.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         lblLogo.setText("ProvStock");
 
-        lblSubtitle.setFont(new java.awt.Font("Segoe UI", 0, 13)); // NOI18N
-        lblSubtitle.setForeground(new java.awt.Color(210, 222, 238));
+        lblSubtitle.setFont(new java.awt.Font("Inter", 0, 13)); // NOI18N
+        lblSubtitle.setForeground(new java.awt.Color(196, 196, 196));
         lblSubtitle.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         lblSubtitle.setText("Ingrese su usuario y contraseña");
 
@@ -121,7 +122,7 @@ public class FrmLogin extends javax.swing.JFrame {
                 .addGap(0, 18, Short.MAX_VALUE))
         );
 
-        pnlAccent.setBackground(new java.awt.Color(242, 169, 0));
+        pnlAccent.setBackground(new java.awt.Color(234, 88, 12));
 
         javax.swing.GroupLayout pnlAccentLayout = new javax.swing.GroupLayout(pnlAccent);
         pnlAccent.setLayout(pnlAccentLayout);
@@ -134,11 +135,11 @@ public class FrmLogin extends javax.swing.JFrame {
             .addGap(0, 4, Short.MAX_VALUE)
         );
 
-        lblAccessData.setFont(new java.awt.Font("Segoe UI", 1, 13)); // NOI18N
-        lblAccessData.setForeground(new java.awt.Color(31, 58, 95));
+        lblAccessData.setFont(new java.awt.Font("Inter", 1, 13)); // NOI18N
+        lblAccessData.setForeground(new java.awt.Color(17, 17, 17));
         lblAccessData.setText("Datos de acceso");
 
-        lblUserName.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        lblUserName.setFont(new java.awt.Font("Inter", 1, 12)); // NOI18N
         lblUserName.setText("Usuario:");
 
         txtUserName.addActionListener(new java.awt.event.ActionListener() {
@@ -147,7 +148,7 @@ public class FrmLogin extends javax.swing.JFrame {
             }
         });
 
-        lblPassword.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        lblPassword.setFont(new java.awt.Font("Inter", 1, 12)); // NOI18N
         lblPassword.setText("Contraseña:");
 
         pwdPassword.addActionListener(new java.awt.event.ActionListener() {
@@ -163,13 +164,13 @@ public class FrmLogin extends javax.swing.JFrame {
             }
         });
 
-        lblSecurity.setFont(new java.awt.Font("Segoe UI", 0, 11)); // NOI18N
-        lblSecurity.setForeground(new java.awt.Color(39, 130, 80));
+        lblSecurity.setFont(new java.awt.Font("Inter", 0, 11)); // NOI18N
+        lblSecurity.setForeground(new java.awt.Color(21, 128, 61));
         lblSecurity.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         lblSecurity.setText("<html><center>Las contraseñas se guardan como hash <b>SHA-256 + salt</b>.<br>Nunca se guardan en texto plano.</center></html>");
 
-        lblMessage.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
-        lblMessage.setForeground(new java.awt.Color(192, 57, 43));
+        lblMessage.setFont(new java.awt.Font("Inter", 0, 12)); // NOI18N
+        lblMessage.setForeground(new java.awt.Color(185, 28, 28));
         lblMessage.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         lblMessage.setText(" ");
 
@@ -180,8 +181,8 @@ public class FrmLogin extends javax.swing.JFrame {
             }
         });
 
-        btnLogin.setBackground(new java.awt.Color(52, 92, 140));
-        btnLogin.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        btnLogin.setBackground(new java.awt.Color(234, 88, 12));
+        btnLogin.setFont(new java.awt.Font("Inter", 1, 12)); // NOI18N
         btnLogin.setForeground(new java.awt.Color(255, 255, 255));
         btnLogin.setText("Ingresar");
         btnLogin.addActionListener(new java.awt.event.ActionListener() {

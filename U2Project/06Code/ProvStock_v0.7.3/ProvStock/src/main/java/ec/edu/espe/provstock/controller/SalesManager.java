@@ -65,9 +65,11 @@ public class SalesManager {
         }
         checkProductsAvailable(sale);
         sale.calculateTotal();
-        sale.setNumber(nextSaleNumber);
         sale.setDateTime(LocalDateTime.now());
+        //Inventory checks all the products before changing the stock; the number is given only after
+        //that, so a sale that could not be registered never keeps a number (it can be corrected and confirmed)
         inventory.registerSaleMovements(sale);
+        sale.setNumber(nextSaleNumber);
         sales.add(sale);
         nextSaleNumber++;
     }
@@ -80,6 +82,13 @@ public class SalesManager {
                         + " está inactivo o no tiene stock suficiente");
             }
         }
+    }
+
+    /**
+     * @return the number that the next registered sale will have (shown in the window of the sale)
+     */
+    public int getNextSaleNumber() {
+        return nextSaleNumber;
     }
 
     /**

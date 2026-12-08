@@ -10,7 +10,7 @@
 | **Course** | Object-Oriented Programming |
 | **NRC** | 36862 |
 | **Instructor** | Edison Lascano, PhD |
-| **Current version** | 0.7.2 |
+| **Current version** | 0.7.3 |
 
 ## Features
 
@@ -24,7 +24,7 @@
 - **RF08 Stock alerts:** products at or below their minimum stock.
 - **RF09 Reports:** sales, inventory, purchases, and slow-moving products, exported to CSV.
 - **Database (MongoDB Atlas):** the data is in the database `provstock`, one collection per class; the JSON files of the folder `data` are the backup. The connection data goes in `config.properties` (copy `config.example.properties` and write the password).
-- **Graphical interface (Swing, NetBeans JFrame Forms):** splash screen, login, main window with menus by role, and the CRUD of products. The rest of the options are still used from the console.
+- **Graphical interface (Swing, NetBeans JFrame Forms):** animated splash screen, login, main window with menus by role, the CRUD of products, and register sale. The rest of the options are still used from the console.
 
 ## Requirements
 
@@ -45,7 +45,7 @@ mvn exec:java -Dexec.mainClass=ec.edu.espe.provstock.view.ProvStockApp
 
 # Or build an executable JAR (Gson and the MongoDB driver included) and run it
 mvn clean package -DskipTests
-java -jar target/ProvStock-0.7.2.jar
+java -jar target/ProvStock-0.7.3.jar
 ```
 
 The first time the program runs, it creates the folder `data/` with sample data. The data is saved in JSON files after every menu option, and the reports are saved as CSV files in the folder `reports/`.
@@ -112,5 +112,6 @@ The project follows [Semantic Versioning](https://semver.org/). The project docu
 | 0.7.0 | 2026-10-26 | Team ByteWorks | Andrés Pachacama, Carlos Parra, Matias Paucar | Data saved in JSON files, one per class, with Gson; reports exported to CSV instead of PDF; clean code: ProductInfo, SaleFilter, CsvReportExporter, console menu divided by module, and error messages that start with "Error:" (ProvStock 1.4). |
 | 0.7.1 | 2026-12-02 | Team ByteWorks | Andrés Pachacama, Carlos Parra, Matias Paucar | First part of the graphical interface with Swing: splash screen, login (SHA-256 hash with salt, 3 attempts), main window with menus by role, and the CRUD of products (create, read all, find, update, and deactivate). |
 | 0.7.2 | 2026-12-02 | Team ByteWorks | Andrés Pachacama, Carlos Parra, Matias Paucar | Connection to MongoDB Atlas (Java Sync Driver): the data is read from the database `provstock` and saved there, with the JSON files as backup; CRUD of products with `insertOne`, `find` and `updateOne`. |
+| 0.7.3 | 2026-12-03 | Team ByteWorks | Andrés Pachacama, Carlos Parra, Matias Paucar | Register sale as a JFrame Form (customer, products, VAT, payment method, stock movements) and new customer from the sale; main window with menus only; new visual style (stone gray, carbon black and signal orange; Space Grotesk, Inter and JetBrains Mono) and animated splash screen with a cube of blocks. |
 
 Version 0.1.0 was built from the class diagram of homework 06 (October 14, 2026) and the Product Backlog (October 7, 2026).
