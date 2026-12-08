@@ -10,7 +10,7 @@
 | **Course** | Object-Oriented Programming |
 | **NRC** | 36862 |
 | **Instructor** | Edison Lascano, PhD |
-| **Current version** | 0.7.6 |
+| **Current version** | 0.7.7 |
 
 ## Features
 
@@ -24,7 +24,7 @@
 - **RF08 Stock alerts:** products at or below their minimum stock.
 - **RF09 Reports:** seven reports (sales, inventory, purchases, slow-moving products, sales by salesperson, frequent customers, profitability) in a table with totals, printed or saved as PDF with the logo, and exported to CSV.
 - **Database (MongoDB Atlas):** the data is in the database `provstock`, one collection per class; the JSON files of the folder `data` are the backup. The connection data goes in `config.properties` (copy `config.example.properties` and write the password).
-- **Graphical interface (Swing, NetBeans JFrame Forms):** animated splash screen, login, main window with menus by role, the CRUD of products, and register sale. The rest of the options are still used from the console.
+- **Graphical interface (Swing, NetBeans JFrame Forms):** 15 windows, all editable in the Design view of NetBeans: animated splash screen (3D cube of blocks), login, main window with menus by role (no navigation buttons) and a status bar with the stock alerts, and one window for every use case: products, customers, users, change password, register sale, sales history and void sale, inventory and stock adjustments, stock alerts, suppliers, register purchase, and reports (table, print / PDF, CSV). The console menus of version 0.7.0 are still available (`ProvStockApp`).
 
 ## Requirements
 
@@ -45,10 +45,10 @@ mvn exec:java -Dexec.mainClass=ec.edu.espe.provstock.view.ProvStockApp
 
 # Or build an executable JAR (Gson and the MongoDB driver included) and run it
 mvn clean package -DskipTests
-java -jar target/ProvStock-0.7.6.jar
+java -jar target/ProvStock-0.7.7.jar
 ```
 
-The first time the program runs, it creates the folder `data/` with sample data. The data is saved in JSON files after every menu option, and the reports are saved as CSV files in the folder `reports/`.
+The first time the program runs, it creates the sample data. With `config.properties` the data is read from and saved in MongoDB Atlas, and the JSON files of the folder `data/` are kept as a backup; without it, the program asks to continue only with the JSON files. The CSV reports are saved in the folder `reports/` and the backup copies in `backups/`.
 
 ### Unit Tests
 
@@ -56,7 +56,7 @@ The first time the program runs, it creates the folder `data/` with sample data.
 mvn test
 ```
 
-The project has **158 JUnit 5 tests**. As requested by the instructor, **55 tests fail on purpose**: their expected value was changed and they are marked with the comment `//this test fails on purpose`. The expected result is **103 passed and 55 failed**. For this reason, `mvn package` must be run with `-DskipTests`.
+The project has **167 JUnit 5 tests**. As requested by the instructor, **58 tests fail on purpose** (35 %): their expected value was changed and they are marked with the comment `//this test fails on purpose`. The expected result is **109 passed and 58 failed**. For this reason, `mvn package` must be run with `-DskipTests`.
 
 ### Test Users
 
@@ -72,30 +72,30 @@ The user interface of the program is in Spanish.
 
 ```
 src/main/java/ec/edu/espe/provstock/
-├── model/         Domain classes and reports (16 classes)
+├── model/         Domain classes, enums and reports (27 files)
 ├── controller/    Business rules, one control class per module (8 classes)
-├── view/          Console menus, one menu per module, and the main class ProvStockApp (14 classes)
-├── persistence/   FileManager, DataStore, MongoDbStore (MongoDB Atlas), JsonFileStore (JSON backup), DatabaseConfig, ProductRepository, BackupManager and CsvReportExporter (CSV reports)
-└── utils/         IdentificationValidator and CsvWriter (2 classes)
-src/test/java/ec/edu/espe/provstock/   JUnit 5 tests (15 test classes, 103 tests)
+├── view/          15 JFrame Forms (.java + .form), their support classes, and the console menus (35 classes)
+├── persistence/   FileManager, DataStore, MongoDbStore (MongoDB Atlas), JsonFileStore (JSON backup), DatabaseConfig, ProductRepository, BackupManager and CsvReportExporter (8 classes)
+└── utils/         IdentificationValidator, Money, Formats and CsvWriter (4 classes)
+src/test/java/ec/edu/espe/provstock/   JUnit 5 tests (26 test classes, 167 tests)
 ```
 
 | Package | Classes |
 |---|---|
-| `model` | Role, User, Customer, Product, ProductInfo, Supplier, Sale, SaleDetail, SaleFilter, Purchase, PurchaseDetail, StockMovement, SalesReport, InventoryReport, PurchaseReport, SlowMovingProductsReport |
+| `model` | Role, User, Customer, Product, ProductInfo, Supplier, Sale, SaleDetail, SaleFilter, SalesSummary, Purchase, PurchaseDetail, StockMovement, Period, the enums (Category, UnitOfMeasure, PaymentMethod, SaleStatus, MovementType) and Labeled, and the reports (SalesReport, InventoryReport, PurchaseReport, SlowMovingProductsReport, SalesBySalespersonReport, FrequentCustomersReport, ProfitabilityReport) |
 | `controller` | AccessManager, CustomerManager, ProductCatalog, SalesManager, Inventory, PurchasingManager, StockMonitor, ReportGenerator |
-| `view` | ProvStockSplashScreen, FrmLogin, FrmProvStock, FrmProducts, FrmSale, FrmNewCustomer, FrmReports, FrmChangePassword, FrmUsers, FrmCustomers, FrmInventory, FrmStockAlerts, FrmSuppliers, FrmPurchase (JFrame Forms), ReportTable, ReportTableBuilder, ReportPrinter, Cube3D, CubeIcon, SwingSupport, ProvStockApp, AppContext, MainMenu, ConsoleHelper, InputReader, TextFormat, SampleData, UserMenu, CustomerMenu, ProductMenu, SalesMenu, InventoryMenu, PurchaseMenu, ReportMenu |
-| `persistence` | FileManager, CsvReportExporter |
-| `utils` | IdentificationValidator, CsvWriter |
+| `view` | ProvStockSplashScreen, FrmLogin, FrmProvStock, FrmProducts, FrmSale, FrmNewCustomer, FrmReports, FrmChangePassword, FrmUsers, FrmCustomers, FrmInventory, FrmStockAlerts, FrmSuppliers, FrmPurchase, FrmSalesHistory (JFrame Forms), ReportTable, ReportTableBuilder, ReportPrinter, Cube3D, CubeIcon, SwingSupport, ProvStockApp, AppContext, MainMenu, ConsoleHelper, InputReader, TextFormat, SampleData, UserMenu, CustomerMenu, ProductMenu, SalesMenu, InventoryMenu, PurchaseMenu, ReportMenu |
+| `persistence` | FileManager, DataStore, MongoDbStore, JsonFileStore, DatabaseConfig, ProductRepository, BackupManager, CsvReportExporter |
+| `utils` | IdentificationValidator, Money, Formats, CsvWriter |
 
 ## Module Responsibilities
 
 | Member | Modules | Classes |
 |---|---|---|
-| **Carlos Parra** | RF01–RF03: access and roles, customers, products | AccessManager, User, Role, CustomerManager, Customer, IdentificationValidator, ProductCatalog, Product, ProductInfo |
-| **Matias Paucar** | RF04–RF06: sales, inventory, suppliers and purchases | SalesManager, Sale, SaleDetail, Inventory, StockMovement, PurchasingManager, Purchase, PurchaseDetail, Supplier |
-| **Andrés Pachacama** | RF07–RF09: sales history, stock alerts, reports | FrmReports, ReportTable, ReportTableBuilder, ReportPrinter, StockMonitor, ReportGenerator, SalesReport, InventoryReport, PurchaseReport, SlowMovingProductsReport, CsvReportExporter, CsvWriter, `SalesManager.filterSales()` and SaleFilter |
-| **Shared** | Application and persistence | ProvStockApp and the menus (AppContext, MainMenu, ConsoleHelper, TextFormat, SampleData, UserMenu, CustomerMenu, ProductMenu, SalesMenu, InventoryMenu, PurchaseMenu, ReportMenu), InputReader, FileManager |
+| **Carlos Parra** | RF01–RF03: access and roles, customers, products | FrmLogin, FrmChangePassword, FrmUsers, FrmCustomers, FrmProducts, AccessManager, User, Role, CustomerManager, Customer, IdentificationValidator, ProductCatalog, Product, ProductInfo |
+| **Matias Paucar** | RF04–RF06: sales, inventory, suppliers and purchases | FrmSale, FrmNewCustomer, void sale in FrmSalesHistory, FrmInventory, FrmSuppliers, FrmPurchase, SalesManager, Sale, SaleDetail, Inventory, StockMovement, PurchasingManager, Purchase, PurchaseDetail, Supplier |
+| **Andrés Pachacama** | RF07–RF09: sales history, stock alerts, reports | FrmSalesHistory, FrmStockAlerts, FrmReports, ReportTable, ReportTableBuilder, ReportPrinter, StockMonitor, ReportGenerator, SalesReport, InventoryReport, PurchaseReport, SlowMovingProductsReport, CsvReportExporter, CsvWriter, `SalesManager.filterSales()` and SaleFilter |
+| **Shared** | Application and persistence | ProvStockSplashScreen, FrmProvStock, SwingSupport, Cube3D, CubeIcon, MongoDB persistence, ProvStockApp and the menus (AppContext, MainMenu, ConsoleHelper, TextFormat, SampleData, UserMenu, CustomerMenu, ProductMenu, SalesMenu, InventoryMenu, PurchaseMenu, ReportMenu), InputReader, FileManager |
 
 ## Version History
 
@@ -112,6 +112,7 @@ The project follows [Semantic Versioning](https://semver.org/). The project docu
 | 0.7.0 | 2026-10-26 | Team ByteWorks | Andrés Pachacama, Carlos Parra, Matias Paucar | Data saved in JSON files, one per class, with Gson; reports exported to CSV instead of PDF; clean code: ProductInfo, SaleFilter, CsvReportExporter, console menu divided by module, and error messages that start with "Error:" (ProvStock 1.4). |
 | 0.7.1 | 2026-12-02 | Team ByteWorks | Andrés Pachacama, Carlos Parra, Matias Paucar | First part of the graphical interface with Swing: splash screen, login (SHA-256 hash with salt, 3 attempts), main window with menus by role, and the CRUD of products (create, read all, find, update, and deactivate). |
 | 0.7.2 | 2026-12-02 | Team ByteWorks | Andrés Pachacama, Carlos Parra, Matias Paucar | Connection to MongoDB Atlas (Java Sync Driver): the data is read from the database `provstock` and saved there, with the JSON files as backup; CRUD of products with `insertOne`, `find` and `updateOne`. |
+| 0.7.7 | 2026-12-05 | Team ByteWorks | Andrés Pachacama, Carlos Parra, Matias Paucar | Sales history and void sale as a JFrame Form; the main window has every option ready (15 windows in total); final documentation. |
 | 0.7.6 | 2026-12-05 | Team ByteWorks | Andrés Pachacama, Carlos Parra, Matias Paucar | JFrame Forms for inventory (movements and adjustments), stock alerts with suggested purchase, suppliers and register purchase; stock alerts in the status bar. |
 | 0.7.5 | 2026-12-05 | Team ByteWorks | Andrés Pachacama, Carlos Parra, Matias Paucar | JFrame Forms for change password, manage users and manage customers; one method to open the windows. |
 | 0.7.4 | 2026-12-04 | Team ByteWorks | Andrés Pachacama, Carlos Parra, Matias Paucar | Reports as a JFrame Form: the seven reports in a table with totals, print / PDF with the logo on every page, and CSV; animated 3D cube (splash that builds itself step by step, Rubik twists, change into the login; logo of the login and cube of the main window that move). |

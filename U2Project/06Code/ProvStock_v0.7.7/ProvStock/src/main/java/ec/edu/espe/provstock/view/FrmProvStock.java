@@ -24,15 +24,13 @@ import javax.swing.SwingConstants;
 
 /**
  * Main window of ProvStock (JFrame Form). It has ONLY MENUS, with the same organization as the
- * menus of the console (MainMenu): each role sees only the options it can use (FR-01.1). The
- * options whose window is not ready yet are shown but disabled. The status bar shows the user,
- * the role and where the data is (MongoDB Atlas or the JSON files).
+ * menus of the console (MainMenu): each role sees only the options it can use (FR-01.1); every
+ * option opens its own JFrame Form. The status bar shows the user, the role, where the data is
+ * (MongoDB Atlas or the JSON files) and the stock alerts.
  *
  * @author Pachacama Andres, Parra Carlos, Paucar Matias, ByteWorks, @ESPE
  */
 public class FrmProvStock extends javax.swing.JFrame {
-
-    private static final String PENDING = "Disponible en una próxima versión";
 
     private final AppContext context;
     private final AccessManager accessManager;
@@ -74,26 +72,26 @@ public class FrmProvStock extends javax.swing.JFrame {
     private void prepareMenus() {
         boolean manageProducts = accessManager.checkPermission(Role.MANAGE_PRODUCTS);
         boolean viewHistory = accessManager.checkPermission(Role.VIEW_SALES_HISTORY);
-        option(itmAbout, null, true);
-        option(itmChangePassword, null, true);
-        option(itmBackup, Role.CREATE_BACKUP, true);
-        option(itmLogout, null, true);
-        option(itmExit, null, true);
-        option(itmManageProducts, Role.MANAGE_PRODUCTS, true);
+        option(itmAbout, null);
+        option(itmChangePassword, null);
+        option(itmBackup, Role.CREATE_BACKUP);
+        option(itmLogout, null);
+        option(itmExit, null);
+        option(itmManageProducts, Role.MANAGE_PRODUCTS);
         itmSearchProducts.setVisible(!manageProducts && accessManager.checkPermission(Role.VIEW_PRODUCTS));
-        option(itmManageCustomers, Role.MANAGE_CUSTOMERS, true);
-        option(itmRegisterSale, Role.REGISTER_SALE, true);
-        option(itmSalesHistory, Role.VIEW_SALES_HISTORY, false);
-        option(itmVoidSale, Role.REGISTER_SALE, false);
+        option(itmManageCustomers, Role.MANAGE_CUSTOMERS);
+        option(itmRegisterSale, Role.REGISTER_SALE);
+        option(itmSalesHistory, Role.VIEW_SALES_HISTORY);
+        option(itmVoidSale, Role.REGISTER_SALE);
         itmVoidSale.setVisible(itmVoidSale.isVisible() && !viewHistory);
-        option(itmVatRate, Role.UPDATE_VAT_RATE, true);
-        option(itmInventory, Role.VIEW_INVENTORY, true);
-        option(itmStockAlerts, Role.RECEIVE_ALERTS, true);
-        option(itmSuppliers, Role.MANAGE_SUPPLIERS, true);
-        option(itmRegisterPurchase, Role.REGISTER_PURCHASE, true);
-        option(itmReports, Role.GENERATE_REPORTS, true);
-        option(itmManageUsers, Role.MANAGE_USERS, true);
-        option(itmHelp, null, true);
+        option(itmVatRate, Role.UPDATE_VAT_RATE);
+        option(itmInventory, Role.VIEW_INVENTORY);
+        option(itmStockAlerts, Role.RECEIVE_ALERTS);
+        option(itmSuppliers, Role.MANAGE_SUPPLIERS);
+        option(itmRegisterPurchase, Role.REGISTER_PURCHASE);
+        option(itmReports, Role.GENERATE_REPORTS);
+        option(itmManageUsers, Role.MANAGE_USERS);
+        option(itmHelp, null);
         for (JMenu menu : new JMenu[]{mnuProducts, mnuCustomers, mnuSales, mnuInventory, mnuPurchases, mnuReports,
             mnuUsers}) {
             menu.setVisible(hasVisibleOptions(menu));
@@ -103,19 +101,15 @@ public class FrmProvStock extends javax.swing.JFrame {
         itmSearchProducts.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_P, InputEvent.CTRL_DOWN_MASK));
         itmReports.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_R, InputEvent.CTRL_DOWN_MASK));
         itmInventory.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_I, InputEvent.CTRL_DOWN_MASK));
+        itmSalesHistory.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_H, InputEvent.CTRL_DOWN_MASK));
         itmExit.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_Q, InputEvent.CTRL_DOWN_MASK));
     }
 
     /**
      * @param permission null if every user can use the option
-     * @param ready false if its window is not ready yet (the option is shown disabled)
      */
-    private void option(JMenuItem item, String permission, boolean ready) {
+    private void option(JMenuItem item, String permission) {
         item.setVisible(permission == null || accessManager.checkPermission(permission));
-        item.setEnabled(ready);
-        if (!ready) {
-            item.setToolTipText(PENDING);
-        }
     }
 
     private boolean hasVisibleOptions(JMenu menu) {
@@ -153,8 +147,8 @@ public class FrmProvStock extends javax.swing.JFrame {
      */
     private void showShortcuts() {
         StringBuilder text = new StringBuilder("<html>");
-        for (JMenuItem item : new JMenuItem[]{itmRegisterSale, itmManageProducts, itmSearchProducts, itmInventory,
-            itmReports, itmExit}) {
+        for (JMenuItem item : new JMenuItem[]{itmRegisterSale, itmSalesHistory, itmManageProducts, itmSearchProducts,
+            itmInventory, itmReports, itmExit}) {
             if (item.isVisible() && item.getAccelerator() != null) {
                 text.append("Ctrl+").append(KeyEvent.getKeyText(item.getAccelerator().getKeyCode())).append("  ")
                         .append(item.getText()).append("<br>");
@@ -507,7 +501,7 @@ public class FrmProvStock extends javax.swing.JFrame {
         itmSalesHistory.setText("Historial de ventas");
         itmSalesHistory.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                itmPendingActionPerformed(evt);
+                itmSalesHistoryActionPerformed(evt);
             }
         });
         mnuSales.add(itmSalesHistory);
@@ -515,7 +509,7 @@ public class FrmProvStock extends javax.swing.JFrame {
         itmVoidSale.setText("Anular venta");
         itmVoidSale.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                itmPendingActionPerformed(evt);
+                itmVoidSaleActionPerformed(evt);
             }
         });
         mnuSales.add(itmVoidSale);
@@ -665,8 +659,8 @@ public class FrmProvStock extends javax.swing.JFrame {
                 .addGap(0, 352, Short.MAX_VALUE))
             .addGroup(layout.createSequentialGroup()
                 .addGap(220, 220, 220)
-                .addComponent(lblShortcuts, javax.swing.GroupLayout.PREFERRED_SIZE, 80, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(0, 260, Short.MAX_VALUE))
+                .addComponent(lblShortcuts, javax.swing.GroupLayout.PREFERRED_SIZE, 130, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 210, Short.MAX_VALUE))
             .addGroup(layout.createSequentialGroup()
                 .addGap(130, 130, 130)
                 .addComponent(lblLogo, javax.swing.GroupLayout.PREFERRED_SIZE, 260, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -721,13 +715,17 @@ public class FrmProvStock extends javax.swing.JFrame {
         openWindow("suppliers", () -> new FrmSuppliers(context));
     }//GEN-LAST:event_itmSuppliersActionPerformed
 
+    private void itmSalesHistoryActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmSalesHistoryActionPerformed
+        openWindow("history", () -> new FrmSalesHistory(context, false));
+    }//GEN-LAST:event_itmSalesHistoryActionPerformed
+
+    private void itmVoidSaleActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmVoidSaleActionPerformed
+        openWindow("void", () -> new FrmSalesHistory(context, true));
+    }//GEN-LAST:event_itmVoidSaleActionPerformed
+
     private void itmRegisterPurchaseActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmRegisterPurchaseActionPerformed
         openWindow("purchase", () -> new FrmPurchase(context));
     }//GEN-LAST:event_itmRegisterPurchaseActionPerformed
-
-    private void itmPendingActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmPendingActionPerformed
-        SwingSupport.showInfo(this, PENDING + ".");
-    }//GEN-LAST:event_itmPendingActionPerformed
 
     private void itmAboutActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmAboutActionPerformed
         JLabel lblAbout = new JLabel("<html><h2>ProvStock v" + SwingSupport.VERSION + "</h2>"

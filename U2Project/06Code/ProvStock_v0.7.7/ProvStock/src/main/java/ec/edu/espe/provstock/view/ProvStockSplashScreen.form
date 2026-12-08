@@ -258,7 +258,7 @@
               <Color blue="52" green="52" red="52" type="rgb"/>
             </Property>
             <Property name="horizontalAlignment" type="int" value="4"/>
-            <Property name="text" type="java.lang.String" value="v0.7.6"/>
+            <Property name="text" type="java.lang.String" value="v0.7.7"/>
           </Properties>
         </Component>
       </SubComponents>

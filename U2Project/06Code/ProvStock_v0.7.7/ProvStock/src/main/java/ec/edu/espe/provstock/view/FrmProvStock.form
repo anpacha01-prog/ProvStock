@@ -107,7 +107,7 @@
                 <Property name="text" type="java.lang.String" value="Historial de ventas"/>
               </Properties>
               <Events>
-                <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="itmPendingActionPerformed"/>
+                <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="itmSalesHistoryActionPerformed"/>
               </Events>
             </MenuItem>
             <MenuItem class="javax.swing.JMenuItem" name="itmVoidSale">
@@ -115,7 +115,7 @@
                 <Property name="text" type="java.lang.String" value="Anular venta"/>
               </Properties>
               <Events>
-                <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="itmPendingActionPerformed"/>
+                <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="itmVoidSaleActionPerformed"/>
               </Events>
             </MenuItem>
             <MenuItem class="javax.swing.JMenuItem" name="itmVatRate">
@@ -316,8 +316,8 @@
           </Group>
           <Group type="102" alignment="0" attributes="0">
               <EmptySpace min="-2" pref="220" max="-2" attributes="0"/>
-              <Component id="lblShortcuts" min="-2" pref="80" max="-2" attributes="0"/>
-              <EmptySpace min="0" pref="260" max="32767" attributes="0"/>
+              <Component id="lblShortcuts" min="-2" pref="130" max="-2" attributes="0"/>
+              <EmptySpace min="0" pref="210" max="32767" attributes="0"/>
           </Group>
           <Group type="102" alignment="0" attributes="0">
               <EmptySpace min="-2" pref="130" max="-2" attributes="0"/>

@@ -4,6 +4,19 @@ All notable changes to ProvStock are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows [Semantic Versioning](https://semver.org/). The internal version numbers used in the project documents (ProvStock 1.2, 1.3, and 1.4) are shown next to the matching versions.
 
+## 0.7.7 – 2026-12-05 (sales history, void sale; the graphical interface is complete)
+
+Authors: Andrés Pachacama, Carlos Parra, Matias Paucar
+
+### Added
+
+- `FrmSalesHistory` (JFrame Form): UC-16 View sales history (RF07) and UC-09 Void sale (RF04). The owner filters by dates, salesperson, state and customer, sees the totals of the listed sales (the voided ones are not added: count, subtotal, VAT, total, average ticket and number of voided sales), the detail of each sale, and voids any sale with a reason; the products go back to the stock. A salesperson opens the same window from *Ventas > Anular venta* and sees only his or her own sales of today (OI-06). Menus *Ventas > Historial de ventas* (Ctrl+H) and *Ventas > Anular venta*.
+- Tests: `RoleLabelTest` (3 tests, 1 of them fails on purpose). Total: 167 tests, 58 fail on purpose.
+
+### Changed
+
+- `FrmProvStock`: every option of the menus opens its window; there are no disabled options any more (the method `option` only checks the permission). The keyboard shortcuts include Ctrl+H.
+
 ## 0.7.6 – 2026-12-05 (inventory, stock alerts, suppliers and purchases)
 
 Authors: Andrés Pachacama, Carlos Parra, Matias Paucar
