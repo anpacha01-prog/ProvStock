@@ -4,6 +4,21 @@ All notable changes to ProvStock are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows [Semantic Versioning](https://semver.org/). The internal version numbers used in the project documents (ProvStock 1.2, 1.3, and 1.4) are shown next to the matching versions.
 
+## 0.7.5 – 2026-12-05 (users, customers and change password)
+
+Authors: Andrés Pachacama, Carlos Parra, Matias Paucar
+
+### Added
+
+- `FrmChangePassword` (JFrame Form): UC-02, every user changes his or her own password (the current one must be right, at least 8 characters, the confirmation must be the same). Menu *ProvStock > Cambiar mi contraseña*.
+- `FrmUsers` (JFrame Form): manage users (RF01, only the owner): create, update the name and the role, reset the password and deactivate. Nobody can deactivate his or her own account or change his or her own role. Menu *Usuarios > Gestionar usuarios*.
+- `FrmCustomers` (JFrame Form): UC-05 Manage customers (RF02): register, find by identification or name, update the contact data and deactivate (only the owner). The Consumidor Final can not be changed. Menu *Clientes > Gestionar clientes*.
+
+### Changed
+
+- `FrmProvStock`: the windows are opened with one method (`openWindow`) that keeps one window of each kind; if it is already open, it comes to the front.
+- `Role` implements `Labeled`, so the combo boxes show the role in Spanish.
+
 ## 0.7.4 – 2026-12-04 (reports: table, print and PDF; animated cube)
 
 Authors: Andrés Pachacama, Carlos Parra, Matias Paucar

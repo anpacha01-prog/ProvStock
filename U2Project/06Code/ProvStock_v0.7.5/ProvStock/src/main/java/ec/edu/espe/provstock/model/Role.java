@@ -9,7 +9,7 @@ import java.util.List;
  *
  * @author Pachacama Andres, Parra Carlos, Paucar Matias, ByteWorks, @ESPE
  */
-public class Role {
+public class Role implements Labeled {
 
     //N2: allowed values of Role.name
     public static final String SALESPERSON = "SALESPERSON";
@@ -47,6 +47,7 @@ public class Role {
     /**
      * The name in Spanish shown to the user (NFR-03); the code is kept in the files.
      */
+    @Override
     public String getLabel() {
         switch (name) {
             case SALESPERSON:

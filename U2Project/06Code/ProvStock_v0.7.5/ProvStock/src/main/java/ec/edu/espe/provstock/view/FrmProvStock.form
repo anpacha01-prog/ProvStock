@@ -22,7 +22,7 @@
                 <Property name="text" type="java.lang.String" value="Cambiar mi contraseña"/>
               </Properties>
               <Events>
-                <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="itmPendingActionPerformed"/>
+                <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="itmChangePasswordActionPerformed"/>
               </Events>
             </MenuItem>
             <MenuItem class="javax.swing.JMenuItem" name="itmBackup">
@@ -84,7 +84,7 @@
                 <Property name="text" type="java.lang.String" value="Gestionar clientes"/>
               </Properties>
               <Events>
-                <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="itmPendingActionPerformed"/>
+                <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="itmManageCustomersActionPerformed"/>
               </Events>
             </MenuItem>
           </SubComponents>
@@ -199,7 +199,7 @@
                 <Property name="text" type="java.lang.String" value="Gestionar usuarios"/>
               </Properties>
               <Events>
-                <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="itmPendingActionPerformed"/>
+                <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="itmManageUsersActionPerformed"/>
               </Events>
             </MenuItem>
           </SubComponents>

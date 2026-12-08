@@ -11,6 +11,9 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Supplier;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JMenu;
@@ -33,9 +36,8 @@ public class FrmProvStock extends javax.swing.JFrame {
 
     private final AppContext context;
     private final AccessManager accessManager;
-    private FrmProducts frmProducts;
-    private FrmSale frmSale;
-    private FrmReports frmReports;
+    //the windows that are open, by name: each kind is opened only once
+    private final Map<String, JFrame> windows = new HashMap<>();
 
     /**
      * Creates new form FrmProvStock
@@ -60,13 +62,13 @@ public class FrmProvStock extends javax.swing.JFrame {
         boolean manageProducts = accessManager.checkPermission(Role.MANAGE_PRODUCTS);
         boolean viewHistory = accessManager.checkPermission(Role.VIEW_SALES_HISTORY);
         option(itmAbout, null, true);
-        option(itmChangePassword, null, false);
+        option(itmChangePassword, null, true);
         option(itmBackup, Role.CREATE_BACKUP, true);
         option(itmLogout, null, true);
         option(itmExit, null, true);
         option(itmManageProducts, Role.MANAGE_PRODUCTS, true);
         itmSearchProducts.setVisible(!manageProducts && accessManager.checkPermission(Role.VIEW_PRODUCTS));
-        option(itmManageCustomers, Role.MANAGE_CUSTOMERS, false);
+        option(itmManageCustomers, Role.MANAGE_CUSTOMERS, true);
         option(itmRegisterSale, Role.REGISTER_SALE, true);
         option(itmSalesHistory, Role.VIEW_SALES_HISTORY, false);
         option(itmVoidSale, Role.REGISTER_SALE, false);
@@ -77,7 +79,7 @@ public class FrmProvStock extends javax.swing.JFrame {
         option(itmSuppliers, Role.MANAGE_SUPPLIERS, false);
         option(itmRegisterPurchase, Role.REGISTER_PURCHASE, false);
         option(itmReports, Role.GENERATE_REPORTS, true);
-        option(itmManageUsers, Role.MANAGE_USERS, false);
+        option(itmManageUsers, Role.MANAGE_USERS, true);
         option(itmHelp, null, true);
         for (JMenu menu : new JMenu[]{mnuProducts, mnuCustomers, mnuSales, mnuInventory, mnuPurchases, mnuReports,
             mnuUsers}) {
@@ -137,45 +139,33 @@ public class FrmProvStock extends javax.swing.JFrame {
     // =====================================================================
     // Windows (one of each kind; if it is open, it comes to the front)
     // =====================================================================
-    private void openProducts() {
-        if (frmProducts != null && frmProducts.isDisplayable()) {
-            frmProducts.toFront();
+    /**
+     * Opens a window; if a window of that kind is already open, it comes to the front.
+     *
+     * @param name kind of window (for example "products")
+     * @param creator creates the window (it can throw SecurityException if the role has no
+     * permission)
+     */
+    private void openWindow(String name, Supplier<JFrame> creator) {
+        JFrame window = windows.get(name);
+        if (window != null && window.isDisplayable()) {
+            window.setState(JFrame.NORMAL);
+            window.toFront();
             return;
         }
         SwingSupport.runSafely(this, () -> {
-            frmProducts = new FrmProducts(context);
-            frmProducts.setVisible(true);
-        });
-    }
-
-    private void openSale() {
-        if (frmSale != null && frmSale.isDisplayable()) {
-            frmSale.toFront();
-            return;
-        }
-        SwingSupport.runSafely(this, () -> {
-            frmSale = new FrmSale(context);
-            frmSale.setVisible(true);
-        });
-    }
-
-    private void openReports() {
-        if (frmReports != null && frmReports.isDisplayable()) {
-            frmReports.toFront();
-            return;
-        }
-        SwingSupport.runSafely(this, () -> {
-            frmReports = new FrmReports(context);
-            frmReports.setVisible(true);
+            JFrame created = creator.get();
+            created.setLocationRelativeTo(this);
+            windows.put(name, created);
+            created.setVisible(true);
         });
     }
 
     private void closeWindows() {
-        for (JFrame window : new JFrame[]{frmProducts, frmSale, frmReports}) {
-            if (window != null) {
-                window.dispose();
-            }
+        for (JFrame window : windows.values()) {
+            window.dispose();
         }
+        windows.clear();
     }
 
     private void exit() {
@@ -373,7 +363,7 @@ public class FrmProvStock extends javax.swing.JFrame {
         itmChangePassword.setText("Cambiar mi contraseña");
         itmChangePassword.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                itmPendingActionPerformed(evt);
+                itmChangePasswordActionPerformed(evt);
             }
         });
         mnuProvStock.add(itmChangePassword);
@@ -429,7 +419,7 @@ public class FrmProvStock extends javax.swing.JFrame {
         itmManageCustomers.setText("Gestionar clientes");
         itmManageCustomers.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                itmPendingActionPerformed(evt);
+                itmManageCustomersActionPerformed(evt);
             }
         });
         mnuCustomers.add(itmManageCustomers);
@@ -529,7 +519,7 @@ public class FrmProvStock extends javax.swing.JFrame {
         itmManageUsers.setText("Gestionar usuarios");
         itmManageUsers.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                itmPendingActionPerformed(evt);
+                itmManageUsersActionPerformed(evt);
             }
         });
         mnuUsers.add(itmManageUsers);
@@ -628,16 +618,28 @@ public class FrmProvStock extends javax.swing.JFrame {
     }//GEN-LAST:event_formWindowClosing
 
     private void itmProductsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmProductsActionPerformed
-        openProducts();
+        openWindow("products", () -> new FrmProducts(context));
     }//GEN-LAST:event_itmProductsActionPerformed
 
     private void itmRegisterSaleActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmRegisterSaleActionPerformed
-        openSale();
+        openWindow("sale", () -> new FrmSale(context));
     }//GEN-LAST:event_itmRegisterSaleActionPerformed
 
     private void itmReportsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmReportsActionPerformed
-        openReports();
+        openWindow("reports", () -> new FrmReports(context));
     }//GEN-LAST:event_itmReportsActionPerformed
+
+    private void itmChangePasswordActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmChangePasswordActionPerformed
+        openWindow("password", () -> new FrmChangePassword(context));
+    }//GEN-LAST:event_itmChangePasswordActionPerformed
+
+    private void itmManageCustomersActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmManageCustomersActionPerformed
+        openWindow("customers", () -> new FrmCustomers(context));
+    }//GEN-LAST:event_itmManageCustomersActionPerformed
+
+    private void itmManageUsersActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmManageUsersActionPerformed
+        openWindow("users", () -> new FrmUsers(context));
+    }//GEN-LAST:event_itmManageUsersActionPerformed
 
     private void itmPendingActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_itmPendingActionPerformed
         SwingSupport.showInfo(this, PENDING + ".");
