@@ -85,12 +85,14 @@ public class FrmLogin extends javax.swing.JFrame {
     private void validateUserAndPassword(String userName, String password) {
         AccessManager accessManager = context.getAccessManager();
         if (accessManager.login(userName, password)) {
+            context.recordLogin(userName, true);
             FrmProvStock frmProvStock = new FrmProvStock(context);
             this.setVisible(false);
             frmProvStock.setVisible(true);
             this.dispose();
             return;
         }
+        context.recordLogin(userName, false);
         failedAttempts++;
         pwdPassword.setText("");
         pwdPassword.requestFocusInWindow();

@@ -11,6 +11,7 @@ import ec.edu.espe.provstock.controller.StockMonitor;
 import ec.edu.espe.provstock.persistence.BackupManager;
 import ec.edu.espe.provstock.persistence.DatabaseConfig;
 import ec.edu.espe.provstock.persistence.FileManager;
+import ec.edu.espe.provstock.persistence.LoginHistoryRepository;
 import ec.edu.espe.provstock.persistence.MongoDbStore;
 import ec.edu.espe.provstock.persistence.ProductRepository;
 import java.io.IOException;
@@ -39,6 +40,8 @@ public class AppContext {
     private final BackupManager backupManager = new BackupManager();
     //null while the program works only with the JSON files
     private ProductRepository productRepository;
+    //null while the program works only with the JSON files
+    private LoginHistoryRepository loginHistory;
 
     /**
      * Connects to MongoDB Atlas with the data of config.properties. From then on the data is
@@ -53,8 +56,29 @@ public class AppContext {
         MongoDbStore database = new MongoDbStore(config);
         fileManager.useDatabase(database);
         productRepository = new ProductRepository(database);
+        loginHistory = new LoginHistoryRepository(database);
         Runtime.getRuntime().addShutdownHook(new Thread(database::close));
         return "Conectado a " + database.getName() + ".";
+    }
+
+    /**
+     * Saves the login attempt in the collection loginHistory of MongoDB. Without a database
+     * connection it does nothing.
+     *
+     * @param username the user name that was written
+     * @param correct true if the user and the password were right
+     */
+    public void recordLogin(String username, boolean correct) {
+        if (loginHistory != null) {
+            loginHistory.record(username, correct ? accessManager.getCurrentUser() : null);
+        }
+    }
+
+    /**
+     * @return the history of logins on MongoDB, or null if there is no connection
+     */
+    public LoginHistoryRepository getLoginHistory() {
+        return loginHistory;
     }
 
     public boolean isDatabaseConnected() {

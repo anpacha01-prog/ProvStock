@@ -1,0 +1,17 @@
+ProvStock v0.7.7 - MacOS
+ByteWorks - ESPE
+
+Requisito: Java 17 o superior (por ejemplo Temurin 17, de adoptium.net).
+
+Primera vez:
+1. Copie esta carpeta a Aplicaciones o al Escritorio.
+2. Abra la Terminal en esta carpeta y escriba:
+       chmod +x ProvStock.command
+3. Doble clic en ProvStock.command.
+   Si MacOS dice que no puede abrirlo: clic derecho > Abrir > Abrir.
+
+Desde la Terminal también funciona:
+       java -jar ProvStock.jar
+
+Los datos se guardan en MongoDB Atlas. En esta carpeta se crean
+data (respaldo JSON), backups y reports (CSV).
