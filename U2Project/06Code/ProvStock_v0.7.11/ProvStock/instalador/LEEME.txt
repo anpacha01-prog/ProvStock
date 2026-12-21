@@ -1,0 +1,16 @@
+ProvStock v0.7.11 - Windows
+ByteWorks - ESPE
+
+Conexión a la base de datos (una sola vez):
+1. Pida a la propietaria o al equipo ByteWorks el archivo config.properties.
+   No viene en el instalador porque tiene la contraseña de la base de datos.
+2. Cópielo en la carpeta donde se instaló ProvStock:
+       %LOCALAPPDATA%\ProvStock
+3. Abra ProvStock. Sin ese archivo, el programa pregunta si desea trabajar
+   solo con los archivos JSON de esa computadora.
+(config.example.properties muestra qué datos lleva el archivo.)
+
+Primer ingreso:
+Cada persona recibe su usuario y su contraseña inicial de la propietaria.
+La contraseña inicial sirve una sola vez: el programa pide escribir una nueva.
+Con 3 contraseñas incorrectas la cuenta se bloquea 15 minutos.
