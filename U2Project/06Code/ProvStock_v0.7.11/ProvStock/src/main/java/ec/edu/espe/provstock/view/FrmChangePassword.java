@@ -43,7 +43,7 @@ public class FrmChangePassword extends javax.swing.JFrame {
      */
     public void requireChange(Consumer<Boolean> afterClosing) {
         lblTitle.setText("Cambie su contraseña inicial");
-        lblSubtitle.setText("Es su primer ingreso: escriba una contraseña que solo usted conozca");
+        lblSubtitle.setText("Primer ingreso: elija una contraseña que solo usted sepa");
         addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosed(WindowEvent evt) {

@@ -76,6 +76,7 @@ public final class SwingSupport {
 
     private static final int CELL_MARGIN = 6;
     private static final int MAXIMUM_COLUMN_WIDTH = 320;
+    private static final int MINIMUM_NAME_WIDTH = 180;
 
     //UI-07: the dates are written as dd/mm/aaaa
     private static final DateTimeFormatter DATE_INPUT = DateTimeFormatter.ofPattern("dd/MM/uuuu")
@@ -378,7 +379,18 @@ public final class SwingSupport {
      */
     public static void setColumnWidths(JTable table, int... widths) {
         Runnable fit = () -> fitColumns(table, widths);
-        table.getModel().addTableModelListener(evt -> javax.swing.SwingUtilities.invokeLater(fit));
+        //a search adds thousands of rows one by one: the columns are measured only once, at the end
+        boolean[] waiting = {false};
+        table.getModel().addTableModelListener(evt -> {
+            if (!waiting[0]) {
+                waiting[0] = true;
+                javax.swing.SwingUtilities.invokeLater(() -> {
+                    waiting[0] = false;
+                    fit.run();
+                });
+            }
+        });
+        showCutValues(table);
         table.addHierarchyListener(evt -> {
             if ((evt.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0) {
                 fit.run();
@@ -388,11 +400,34 @@ public final class SwingSupport {
     }
 
     /**
+     * A value that does not fit in its column is shown complete when the mouse is over it.
+     */
+    private static void showCutValues(JTable table) {
+        table.addMouseMotionListener(new java.awt.event.MouseMotionAdapter() {
+            @Override
+            public void mouseMoved(java.awt.event.MouseEvent evt) {
+                int row = table.rowAtPoint(evt.getPoint());
+                int column = table.columnAtPoint(evt.getPoint());
+                String text = null;
+                if (row >= 0 && column >= 0 && table.getValueAt(row, column) != null) {
+                    Component cell = table.prepareRenderer(table.getCellRenderer(row, column), row, column);
+                    if (cell.getPreferredSize().width > table.getColumnModel().getColumn(column).getWidth()) {
+                        text = table.getValueAt(row, column).toString();
+                    }
+                }
+                table.setToolTipText(text);
+            }
+        });
+    }
+
+    /**
      * Each column has at least the width of its title and its longest value. If all of them do
-     * not fit in the window, the table gets a horizontal scroll bar.
+     * not fit in the window, the widest one (the name) gives some space, so the prices and the
+     * states are always visible; if that is not enough, the table gets a horizontal scroll bar.
      */
     private static void fitColumns(JTable table, int... widths) {
         int total = 0;
+        javax.swing.table.TableColumn widest = null;
         for (int i = 0; i < table.getColumnCount(); i++) {
             javax.swing.table.TableColumn column = table.getColumnModel().getColumn(i);
             Component title = table.getTableHeader().getDefaultRenderer().getTableCellRendererComponent(table,
@@ -407,8 +442,17 @@ public final class SwingSupport {
             int first = column.getModelIndex() < widths.length ? widths[column.getModelIndex()] : 0;
             column.setPreferredWidth(table.getRowCount() == 0 ? Math.max(first, needed) : needed);
             total += needed;
+            if (widest == null || needed > widest.getPreferredWidth()) {
+                widest = column;
+            }
         }
         int available = table.getParent() == null ? 0 : table.getParent().getWidth();
+        if (widest != null && available > 0 && total > available) {
+            int width = widest.getPreferredWidth();
+            int smaller = Math.min(width, Math.max(MINIMUM_NAME_WIDTH, width - (total - available)));
+            widest.setPreferredWidth(smaller);
+            total -= width - smaller;
+        }
         table.setAutoResizeMode(available > 0 && total > available ? JTable.AUTO_RESIZE_OFF
                 : JTable.AUTO_RESIZE_ALL_COLUMNS);
     }

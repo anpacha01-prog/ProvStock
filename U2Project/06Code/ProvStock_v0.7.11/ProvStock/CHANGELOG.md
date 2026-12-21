@@ -14,6 +14,12 @@ Author: Andrés Pachacama
 - Enumerations `IdentificationType` and `RoleName`: `Customer.identificationType` and `Role.name` are not a `String` any more, like the other fixed values (class diagram 7). The saved data does not change.
 - `docs`: the class diagrams of the version 1.7 are in `U2Project/04UMLDiagram/01ClassDiagram`.
 
+### Fixed
+
+- The windows with tables opened very slowly with the 2,804 products of the client (about 50 seconds): the width of the columns was measured once per row, and now only once at the end (less than 1 second).
+- If a table does not fit, the column of the name gives space so the price and the state are always visible. A cut value is shown complete with the mouse over it.
+- `FrmChangePassword`: the subtitle of the first login was cut.
+
 ## 0.7.10 – 2026-12-21 (Unit 2 inspection, part 3: CRUD windows, menus and navigation)
 
 Author: Carlos Parra
